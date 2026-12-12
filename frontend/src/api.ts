@@ -80,12 +80,30 @@ const REQUEST_TIMEOUT_MS = 60_000;
 const MOCK_DELAY_MS = 1_500;
 
 export async function checkInteractions(
-  medicines: string[]
+  medicines: string[],
+  externalSignal?: AbortSignal
 ): Promise<CheckResponse> {
   const useMock = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 
   if (useMock) {
-    await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
+    await new Promise<void>((resolve, reject) => {
+      if (externalSignal?.aborted) {
+        reject(new DOMException("The operation was aborted.", "AbortError"));
+        return;
+      }
+
+      const onAbort = () => {
+        clearTimeout(timerId);
+        reject(new DOMException("The operation was aborted.", "AbortError"));
+      };
+
+      const timerId = setTimeout(() => {
+        externalSignal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, MOCK_DELAY_MS);
+
+      externalSignal?.addEventListener("abort", onAbort, { once: true });
+    });
     return mockResponse;
   }
 
@@ -94,7 +112,23 @@ export async function checkInteractions(
   ).replace(/\/+$/, "");
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let timedOut = false;
+
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      throw new DOMException("The operation was aborted.", "AbortError");
+    }
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
 
   try {
     let response: Response;
@@ -109,6 +143,9 @@ export async function checkInteractions(
       });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
+        if (externalSignal?.aborted && !timedOut) {
+          throw error;
+        }
         throw new Error(
           "The request timed out after 60 seconds. Please try again."
         );
@@ -151,5 +188,6 @@ export async function checkInteractions(
     return data;
   } finally {
     clearTimeout(timeoutId);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
   }
 }
