@@ -1,0 +1,1 @@
+"""MediCheck backend application package."""

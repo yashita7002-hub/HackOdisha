@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+langgraph==1.2.0
+langchain-openai
+httpx
+pydantic
+python-dotenv
