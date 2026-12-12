@@ -11,7 +11,7 @@ description: Full project context for MediCheck, a cross-model verified medicine
 
 **Event:** HackOdisha 6.0 (11-13 Dec 2026). Build window is about 24 hours. The team is aiming for the overall win, not only the sponsor prize.
 
-**Sponsor track:** Featherless AI (chosen). Other sponsor tracks (Adaption, Gnani, Prune) are dropped. Do not add them back.
+**Sponsor platforms:** Featherless AI (core inference provider). Planned additional integrations: Adaption AI, Gnani AI, Graphify, and Fueler (see Section 17).
 
 **Team:** 5 members. Team chat is in Hinglish; code, comments, README and UI text are in English (Hindi/Odia output is a stretch feature only).
 
@@ -227,9 +227,9 @@ Screens and components:
 
 **Must-have (MVP):** medicine input with autocomplete, normalization with Indian brands, openFDA evidence, 3-model parallel verification via Featherless, consensus and confidence, severity-ranked cards, disclaimer.
 
-**Differentiators:** model disagreement view, accuracy dashboard, grounding check, DDInter fourth vote.
+**Differentiators (post-MVP priority):** model disagreement view, accuracy dashboard, grounding check, DDInter fourth vote, duplicate active ingredient detection, evidence coverage indicator, pairwise interaction matrix, explainability dashboard, model performance monitoring.
 
-**Stretch (pick one or two, only after MVP):** Hindi/Odia output (cheapest, best impact), alcohol and food flags, prescription photo OCR, patient profile (age, pregnancy, kidney issues), shareable PDF report.
+**Stretch & planned sponsor integrations (pick incrementally, only after MVP works end-to-end):** Hindi/Odia output (cheapest, best impact), alcohol and food flags, prescription photo OCR, patient profile (age, pregnancy, kidney issues), shareable PDF report, voice accessibility (Gnani AI), model evaluation and optimization (Adaption AI).
 
 ## 9. Team roles
 
@@ -280,7 +280,17 @@ Deployment:
 - Backend: Render or Railway, root `backend`, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, env var `FEATHERLESS_API_KEY`. Free tiers cold-start, so hit `/health` before demoing.
 - After deploy, restrict CORS to the Vercel URL.
 
-## 11. Timeline (24 hours)
+## 11. Workflow status and timeline
+
+### Current implementation workflow
+- **Completed — Stage 1 (Environment & Git safety):** Root `.gitignore` protecting `.env`, `backend/.venv`, and `backend/requirements.txt` (`langgraph==1.2.0` pinned for Windows compatibility).
+- **Completed — Stage 2 (Featherless model benchmarking):** Live benchmark (`backend/test_models.py`) verifying candidate availability, JSON validity, and 3-way concurrency; finalized three approved models (`Qwen/Qwen3-4B-Instruct-2507`, `microsoft/Phi-3.5-mini-instruct`, `google/gemma-4-E4B-it`).
+- **Completed — Stage 3 (Backend core & LangGraph pipeline):** Implemented `backend/app/schemas.py`, `backend/app/graph.py` (parallel batched model nodes, defensive JSON parsing, error isolation, no-guessing unknown boundaries), and `backend/app/main.py` (`GET /health`, `POST /api/check`, CORS), verified with offline tests.
+- **Pending — Module integration:** Merge Member 3 (`normalize.py`, `evidence.py`, `data/brands.json`, demo cache), Member 4 (`prompt.py`, `consensus.py`, `eval/`), and connect Member 1's `frontend/` to the backend API.
+- **Pending — End-to-end testing & deployment:** Live end-to-end testing with real label evidence, edge-case QA, Vercel + Render/Railway deployment, and demo preparation.
+- **Pending — Additional features & sponsor integrations:** Incrementally add post-MVP differentiators and planned platform integrations (Adaption AI, Gnani AI, Graphify, Fueler) only after the end-to-end MVP is verified.
+
+### Original 24-hour timeline (historical reference)
 
 | Hours | Goal |
 |---|---|
@@ -341,5 +351,19 @@ Deployment:
 - Prefer small, working, testable increments over big rewrites; the clock is 24 hours.
 - When writing prompts or consensus code, preserve the safety bias and the grounding check.
 - When the user writes in Hinglish, reply in Hinglish; keep code, comments and docs in English.
-- For any claim about Featherless, RxNorm, openFDA or DDInter behavior (endpoints, limits, model IDs), tell the user to verify against current docs if unsure rather than guessing.
-- Prioritize in this order: working end-to-end MVP, disagreement view, accuracy dashboard, demo reliability, then stretch features.
+- For any claim about Featherless, RxNorm, openFDA, DDInter, Adaption AI, Gnani AI, Graphify, or Fueler behavior (endpoints, limits, model IDs, or API capabilities), tell the user to verify against current docs if unsure rather than guessing.
+- Prioritize in this order: working end-to-end MVP, disagreement view, accuracy dashboard, demo reliability, then incremental differentiators and stretch/sponsor integrations.
+- Protect the working MVP and avoid scope creep: do not start additional features or secondary sponsor integrations until the core end-to-end flow is working and verified.
+- Implement additional features incrementally in small, isolated, testable steps that preserve the existing architecture, Pydantic contract, and medical safety rules.
+
+## 17. Additional Features and Sponsor Integrations
+
+All additional integrations are strictly additive to the core MVP and must preserve existing medical safety rules (decision support only, unknown stays unknown, no fabricated clinical claims).
+
+| Platform | Role | Planned Scope & Constraints |
+|---|---|---|
+| **Featherless AI** | Core multi-model inference | Primary OpenAI-compatible inference endpoint (`https://api.featherless.ai/v1`) running the 3 approved open-weight models in parallel (`Qwen/Qwen3-4B-Instruct-2507`, `microsoft/Phi-3.5-mini-instruct`, `google/gemma-4-E4B-it`). |
+| **Adaption AI** | Model evaluation & optimization | Offline evaluation and optimization workflows using verified reference datasets (e.g., `eval/cases.json` sourced from authoritative clinical references) to measure and improve model/prompt quality. |
+| **Gnani AI** | Voice accessibility | Voice input for entering medicine names and spoken summaries of interaction results, strictly subject to verified Gnani AI API capabilities, supported languages, and latency limits. |
+| **Graphify** | Architecture & repo knowledge graph | Generates a project architecture and repository knowledge graph to visualize modules, dependencies, and pipeline flow for onboarding, documentation, and pitch slides. |
+| **Fueler** | Portfolio & proof-of-work showcase | Showcases MediCheck's architecture, measured benchmark/evaluation results, demo, and team proof-of-work after MVP completion. |
