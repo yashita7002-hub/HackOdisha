@@ -18,6 +18,7 @@ import httpx
 OPENFDA_LABEL_URL = "https://api.fda.gov/drug/label.json"
 HTTP_TIMEOUT_SECONDS = 10.0
 MAX_EVIDENCE_CHARS = 4000
+MAX_PAIR_GENERICS = 6
 NO_EVIDENCE_SENTINEL = "no label evidence found"
 PAIR_KEY_SEPARATOR = "||"
 
@@ -30,6 +31,7 @@ DRUG_ALIASES: dict[str, list[str]] = {
     "paracetamol": ["acetaminophen", "paracetamol"],
     "acetaminophen": ["acetaminophen", "paracetamol"],
     "salbutamol": ["albuterol", "salbutamol"],
+    "levosalbutamol": ["levalbuterol", "levosalbutamol"],
     "adrenaline": ["epinephrine", "adrenaline"],
     "frusemide": ["furosemide", "frusemide"],
 }
@@ -88,7 +90,7 @@ def _pick_single_ingredient_label(results: list[dict], alias: str) -> dict:
             g = str(generic_names[0]).strip().lower()
             if g == alias_lower or (" and " not in g and "," not in g):
                 return item
-    return {}
+    return results[0] if results else {}
 
 
 def _fetch_drug_label_paragraphs(drug: str) -> tuple[list[str], bool]:
@@ -215,12 +217,14 @@ def get_evidence(drug_a: str, drug_b: str) -> str:
     relevant_a = _extract_matching_snippets(paras_a, second)
     relevant_b = _extract_matching_snippets(paras_b, first)
 
+    second_aliases = [a.lower() for a in _get_aliases(second)]
+    first_aliases = [a.lower() for a in _get_aliases(first)]
     sections: list[str] = []
     if relevant_a:
-        relevant_a.sort(key=lambda s: second not in s.lower())
+        relevant_a.sort(key=lambda s: not any(alias in s.lower() for alias in second_aliases))
         sections.append(f"[{first} label]\n" + "\n".join(relevant_a)[:1900])
     if relevant_b:
-        relevant_b.sort(key=lambda s: first not in s.lower())
+        relevant_b.sort(key=lambda s: not any(alias in s.lower() for alias in first_aliases))
         sections.append(f"[{second} label]\n" + "\n".join(relevant_b)[:1900])
 
     combined = "\n\n".join(sections).strip()
@@ -245,7 +249,17 @@ def fetch_evidence(generics: list[str]) -> dict[str, str]:
     Fetch evidence for all unique pairs of normalized generics.
     Called by `graph.py`'s `evidence_node`.
     """
-    cleaned = sorted({g.strip().lower() for g in generics if isinstance(g, str) and g.strip()})
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for g in generics:
+        if not isinstance(g, str):
+            continue
+        cleaned_g = g.strip().lower()
+        if not cleaned_g or cleaned_g == "unknown" or cleaned_g in seen:
+            continue
+        seen.add(cleaned_g)
+        deduped.append(cleaned_g)
+    cleaned = sorted(deduped[:MAX_PAIR_GENERICS])
     evidence_map: dict[str, str] = {}
     for a, b in itertools.combinations(cleaned, 2):
         key = f"{a}{PAIR_KEY_SEPARATOR}{b}"
