@@ -24,6 +24,7 @@ from app.schemas import (
     EvidenceCoverageSummary,
     ExplainabilityItem,
     Interaction,
+    InteractionStatus,
     MAX_MEDICINES,
     ModelVote,
     PairwiseMatrix,
@@ -49,7 +50,7 @@ EXPLAINABILITY_DISCLAIMER = (
     "Consult a doctor or pharmacist."
 )
 
-_LABEL_HEADER_RE = re.compile(r"\[([^\]]+?)\s+label\]", re.IGNORECASE)
+_LABEL_HEADER_RE = re.compile(r"\[([^\]]+?)\s+label(?:\s*\|[^\]]+)?\]", re.IGNORECASE)
 
 _DRUG_ALIASES: dict[str, tuple[str, ...]] = {
     "paracetamol": ("paracetamol", "acetaminophen"),
@@ -103,12 +104,75 @@ def assess_evidence_coverage(
     drug_a: str,
     drug_b: str,
     evidence_text: Any,
+    pair_meta: dict[str, Any] | None = None,
 ) -> EvidenceCoverage:
     """
     Compute structured evidence availability for a single medicine pair from
-    actual retrieved drug-label text.
+    actual retrieved drug-label text and structured source metadata.
     """
     a, b = canonical_pair(drug_a, drug_b)
+
+    if isinstance(pair_meta, dict) and pair_meta:
+        sections_searched = list(pair_meta.get("sections_searched") or [])
+        terms_searched = list(pair_meta.get("terms_searched") or [])
+        matched_terms = list(pair_meta.get("matched_terms") or [])
+        unmatched_terms = list(pair_meta.get("unmatched_terms") or [])
+        failed_drugs = list(pair_meta.get("retrieval_failed_drugs") or [])
+        retrieved_a = bool(pair_meta.get("label_retrieved_a"))
+        retrieved_b = bool(pair_meta.get("label_retrieved_b"))
+        struct_hits = list(pair_meta.get("structured_hits") or [])
+
+        sources: list[str] = []
+        if retrieved_a:
+            sources.append(a)
+        if retrieved_b:
+            sources.append(b)
+        for hit in struct_hits:
+            src_name = str(
+                getattr(hit, "source", None)
+                or (hit.get("source") if isinstance(hit, dict) else "")
+            ).strip()
+            if src_name and src_name not in sources:
+                sources.append(src_name)
+
+        if retrieved_a and retrieved_b:
+            status: EvidenceCoverageStatus = "available"
+            summary = f"Drug-label safety sections retrieved and searched for both {a} and {b}."
+            note = COVERAGE_SAFETY_NOTE
+        elif len(sources) >= 1:
+            status = "partial"
+            missing = b if retrieved_a else a
+            if missing in failed_drugs:
+                summary = (
+                    f"Partial evidence coverage: label retrieved for {sources[0]}, "
+                    f"but retrieval failed for {missing}."
+                )
+            else:
+                summary = (
+                    f"Partial evidence coverage: label retrieved for {sources[0]}, "
+                    f"but no usable label sections were found for {missing}."
+                )
+            note = COVERAGE_SAFETY_NOTE
+        else:
+            status = "unavailable"
+            if failed_drugs:
+                summary = f"Retrieval failed for: {', '.join(failed_drugs)}."
+            else:
+                summary = "No supporting drug-label evidence retrieved for either medicine."
+            note = UNAVAILABLE_EVIDENCE_NOTE
+
+        return EvidenceCoverage(
+            status=status,
+            sourcesWithEvidence=sources,
+            totalDrugsInPair=2,
+            summary=summary,
+            note=note,
+            sectionsSearched=sections_searched,
+            termsSearched=terms_searched,
+            matchedTerms=matched_terms,
+            unmatchedTerms=unmatched_terms,
+            retrievalFailedDrugs=failed_drugs,
+        )
 
     if not has_usable_evidence(evidence_text):
         return EvidenceCoverage(
@@ -257,6 +321,7 @@ def build_pairwise_matrix(
             entries.append(
                 PairwiseMatrixEntry(
                     pair=pair_tuple,
+                    status=inter.status,
                     severity=inter.severity,
                     confidence=inter.confidence,
                     needsReview=inter.needsReview,
@@ -268,6 +333,7 @@ def build_pairwise_matrix(
             entries.append(
                 PairwiseMatrixEntry(
                     pair=pair_tuple,
+                    status="INSUFFICIENT_OR_CONFLICTING",
                     severity="unknown",
                     confidence="low",
                     needsReview=True,
@@ -293,15 +359,17 @@ def classify_agreement(
     has_evidence: bool,
 ) -> tuple[AgreementStatus, bool]:
     """
-    Classify inter-model agreement without treating agreement as clinical proof.
+    Classify inter-model agreement among RESPONDING models only, without
+    counting unavailable/failed models as agreement or proof.
 
     Returns:
         (agreement_status, has_disagreement)
     """
-    if not has_evidence or not model_votes:
+    responding_votes = [v for v in model_votes if getattr(v, "available", True) is not False]
+    if not has_evidence or not responding_votes:
         return "insufficient", False
 
-    severities = [v.severity for v in model_votes]
+    severities = [v.severity for v in responding_votes]
     non_unknown = [s for s in severities if s != "unknown"]
     has_disagreement = len(set(severities)) > 1
 
@@ -330,22 +398,31 @@ def build_explainability_items(
     interactions: list[Interaction],
     evidence_by_pair: dict[tuple[str, str], str],
     coverage_by_pair: dict[tuple[str, str], EvidenceCoverage],
+    evidence_meta_by_pair: dict[tuple[str, str], dict[str, Any]] | None = None,
 ) -> list[ExplainabilityItem]:
     """Build structured explainability objects aligned 1-to-1 with `interactions`."""
     items: list[ExplainabilityItem] = []
     for inter in interactions:
         pair_tuple = canonical_pair(inter.pair[0], inter.pair[1])
         ev_text = evidence_by_pair.get(pair_tuple, "")
-        usable_ev = has_usable_evidence(ev_text)
-        coverage = coverage_by_pair.get(pair_tuple) or assess_evidence_coverage(
-            pair_tuple[0], pair_tuple[1], ev_text
+        pair_meta = (evidence_meta_by_pair or {}).get(pair_tuple)
+        has_interaction_ev = (
+            bool(pair_meta.get("has_interaction_evidence"))
+            if isinstance(pair_meta, dict) and "has_interaction_evidence" in pair_meta
+            else has_usable_evidence(ev_text)
         )
-        agreement_status, has_disagreement = classify_agreement(inter.modelVotes, usable_ev)
+        coverage = coverage_by_pair.get(pair_tuple) or assess_evidence_coverage(
+            pair_tuple[0], pair_tuple[1], ev_text, pair_meta=pair_meta
+        )
+        agreement_status, has_disagreement = classify_agreement(
+            inter.modelVotes, has_interaction_ev and bool(inter.modelVotes)
+        )
         quote_verified = is_quote_verified(inter.evidenceQuote, ev_text)
 
         items.append(
             ExplainabilityItem(
                 pair=inter.pair,
+                status=inter.status,
                 consensusSeverity=inter.severity,
                 confidence=inter.confidence,
                 needsReview=inter.needsReview,
@@ -356,6 +433,9 @@ def build_explainability_items(
                 evidenceQuoteVerified=quote_verified,
                 supportingEvidencePreview=_trim_evidence_preview(ev_text),
                 modelVotes=list(inter.modelVotes),
+                citations=list(inter.citations),
+                respondingModels=inter.respondingModels,
+                unavailableModels=inter.unavailableModels,
                 disclaimer=EXPLAINABILITY_DISCLAIMER,
             )
         )

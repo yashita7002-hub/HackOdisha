@@ -22,6 +22,8 @@ Ownership & integration boundaries:
 
 from __future__ import annotations
 
+import asyncio
+import dataclasses
 import importlib
 import itertools
 import json
@@ -55,7 +57,9 @@ load_dotenv(dotenv_path=_BACKEND_DIR / ".env")
 
 FEATHERLESS_BASE_URL = "https://api.featherless.ai/v1"
 MODEL_TIMEOUT_SECONDS = 20
-MODEL_MAX_RETRIES = 1
+MODEL_MAX_RETRIES = 0
+MODEL_MAX_ATTEMPTS = 3
+RETRY_BASE_DELAY_SECONDS = 0.75
 MODEL_TEMPERATURE = 0.0
 MODEL_MAX_TOKENS = 2048
 
@@ -96,6 +100,7 @@ class State(TypedDict, total=False):
     normalized_medicines: list[dict[str, Any]]
     generics: list[str]
     evidence: dict[str, str]  # {pair_key: trimmed label text}
+    evidence_meta: dict[str, dict[str, Any]]  # {pair_key: audit/citation metadata}
     votes: Annotated[list[dict[str, Any]], operator.add]  # merges parallel model outputs
     result: dict[str, Any]
 
@@ -322,8 +327,14 @@ def _canonical_pair_tokens(pair_key: str) -> frozenset[str]:
     return frozenset(t.strip().lower() for t in (left, right) if t.strip())
 
 
-def make_unknown_pair_vote(pair_key: str, reason: str) -> dict[str, Any]:
-    """Return a structured unknown vote for a single pair."""
+def make_unknown_pair_vote(
+    pair_key: str,
+    reason: str,
+    *,
+    available: bool = True,
+    error: str | None = None,
+) -> dict[str, Any]:
+    """Return a structured vote entry for a single pair (marking unavailable when failed)."""
     return {
         "pair": pair_key,
         "severity": "unknown",
@@ -331,6 +342,8 @@ def make_unknown_pair_vote(pair_key: str, reason: str) -> dict[str, Any]:
         "explanation": reason,
         "advice": SAFE_DEFAULT_ADVICE,
         "evidenceQuote": "",
+        "available": available,
+        "error": error,
     }
 
 
@@ -359,7 +372,12 @@ def parse_batched_model_response(
         parsed = _extract_json_object(cleaned)
     except json.JSONDecodeError:
         fallback = {
-            pk: make_unknown_pair_vote(pk, "Model returned invalid JSON; treated as unknown.")
+            pk: make_unknown_pair_vote(
+                pk,
+                "Model returned invalid JSON; excluded from vote.",
+                available=False,
+                error="Invalid JSON from model",
+            )
             for pk in expected_pair_keys
         }
         return fallback, False, "Invalid JSON from model."
@@ -367,7 +385,10 @@ def parse_batched_model_response(
     if not isinstance(parsed, dict):
         fallback = {
             pk: make_unknown_pair_vote(
-                pk, "Model returned non-object JSON; treated as unknown."
+                pk,
+                "Model returned non-object JSON; excluded from vote.",
+                available=False,
+                error="Model response was not a JSON object",
             )
             for pk in expected_pair_keys
         }
@@ -391,7 +412,10 @@ def parse_batched_model_response(
             entry = canonical_lookup.get(_canonical_pair_tokens(pair_key))
         if not isinstance(entry, dict):
             per_pair[pair_key] = make_unknown_pair_vote(
-                pair_key, "Model response omitted this pair; treated as unknown."
+                pair_key,
+                "Model response omitted this pair; excluded from vote.",
+                available=False,
+                error="Omitted pair in model output",
             )
             continue
 
@@ -428,6 +452,8 @@ def parse_batched_model_response(
             "explanation": explanation,
             "advice": advice,
             "evidenceQuote": evidence_quote,
+            "available": True,
+            "error": None,
         }
 
     return per_pair, True, None
@@ -483,31 +509,64 @@ def normalize_node(state: State) -> dict[str, Any]:
 
 def evidence_node(state: State) -> dict[str, Any]:
     """
-    Retrieve drug-label evidence for each medicine pair.
+    Retrieve drug-label and structured DDI evidence for each medicine pair.
 
     Delegates to Member 3's `app.evidence` when available; otherwise populates
     pair keys with the missing-evidence sentinel so models never guess.
     """
     # Respect pre-supplied evidence (e.g. from unit tests or evaluation harness)
     if "evidence" in state and isinstance(state["evidence"], dict):
-        return {"evidence": state["evidence"]}
+        return {
+            "evidence": state["evidence"],
+            "evidence_meta": state.get("evidence_meta") or {},
+        }
 
     generics = list(state.get("generics") or [])
     evidence_mod = _load_optional_module("app.evidence")
 
     if evidence_mod is not None:
+        bundle_fn = getattr(evidence_mod, "fetch_evidence_bundle", None)
+        if callable(bundle_fn):
+            bundle = bundle_fn(generics)
+            if isinstance(bundle, dict):
+                ev_map: dict[str, str] = {}
+                ev_meta: dict[str, dict[str, Any]] = {}
+                for pk, rec in bundle.items():
+                    ev_map[pk] = rec.evidence_text
+                    ev_meta[pk] = {
+                        "has_interaction_evidence": rec.has_interaction_evidence,
+                        "status_hint": rec.status_hint,
+                        "label_retrieved_a": rec.label_retrieved_a,
+                        "label_retrieved_b": rec.label_retrieved_b,
+                        "fetch_ok_a": rec.fetch_ok_a,
+                        "fetch_ok_b": rec.fetch_ok_b,
+                        "matched_in_a": rec.matched_in_a,
+                        "matched_in_b": rec.matched_in_b,
+                        "structured_hits": [
+                            dataclasses.asdict(h) for h in rec.structured_hits
+                        ],
+                        "citations": list(rec.citations),
+                        "sections_searched": list(rec.sections_searched),
+                        "terms_searched": list(rec.terms_searched),
+                        "matched_terms": list(rec.matched_terms),
+                        "unmatched_terms": list(rec.unmatched_terms),
+                        "retrieval_failed_drugs": list(rec.retrieval_failed_drugs),
+                    }
+                return {"evidence": ev_map, "evidence_meta": ev_meta}
+
         fn = getattr(evidence_mod, "fetch_evidence", None) or getattr(
             evidence_mod, "get_evidence", None
         )
         if callable(fn):
             fetched = fn(generics)
             if isinstance(fetched, dict):
-                return {"evidence": fetched}
+                return {"evidence": fetched, "evidence_meta": {}}
 
     # Safe boundary when evidence.py is not yet present: never invent evidence
     pairs = build_unique_pairs(generics)
     return {
-        "evidence": {make_pair_key(a, b): NO_EVIDENCE_SENTINEL for a, b in pairs}
+        "evidence": {make_pair_key(a, b): NO_EVIDENCE_SENTINEL for a, b in pairs},
+        "evidence_meta": {},
     }
 
 
@@ -528,38 +587,116 @@ def _build_model_vote_record(
     }
 
 
+def _pair_has_interaction_evidence(
+    pair_key: str,
+    evidence_text: Any,
+    evidence_meta: dict[str, dict[str, Any]],
+) -> bool:
+    """Return True only if retrieved evidence actually contains interaction text for this pair."""
+    meta = evidence_meta.get(pair_key)
+    if isinstance(meta, dict) and "has_interaction_evidence" in meta:
+        return bool(meta["has_interaction_evidence"])
+    if not has_usable_evidence(evidence_text):
+        return False
+    return "no interaction or warning mentioning" not in str(evidence_text).lower()
+
+
 def _prepare_model_inputs(
     state: State,
 ) -> tuple[dict[str, str], dict[str, dict[str, Any]], str]:
-    """Separate pairs with usable evidence from pairs missing evidence."""
+    """
+    Collect ONLY pairs that have retrieved interaction evidence for LLM summarization.
+    Pairs with no retrieved interaction evidence are skipped completely (no LLM calls,
+    no fabricated model votes).
+    """
     evidence_map = state.get("evidence") or {}
+    evidence_meta = state.get("evidence_meta") or {}
     language = state.get("language") or "en"
 
     pairs_with_evidence: dict[str, str] = {}
-    missing_evidence_votes: dict[str, dict[str, Any]] = {}
-
     for pair_key, evidence_text in evidence_map.items():
-        if has_usable_evidence(evidence_text):
+        if _pair_has_interaction_evidence(pair_key, evidence_text, evidence_meta):
             pairs_with_evidence[pair_key] = evidence_text
-        else:
-            missing_evidence_votes[pair_key] = make_unknown_pair_vote(
-                pair_key,
-                "No retrieved drug-label evidence available; kept as unknown rather than guessing.",
-            )
 
-    return pairs_with_evidence, missing_evidence_votes, language
+    return pairs_with_evidence, {}, language
+
+
+def _is_retryable_model_error(exc: Exception) -> bool:
+    """Retry transient 429 rate-limit, timeout, and API connection errors (not auth/403)."""
+    return classify_error_code(exc) in ("rate_limit_429", "timeout", "api_error")
+
+
+def _record_success_result(
+    model_id: str,
+    raw_content: Any,
+    pair_keys: list[str],
+    base_votes: dict[str, dict[str, Any]],
+    latency_s: float,
+    active_monitor: PerformanceMonitor,
+) -> dict[str, Any]:
+    parsed_votes, parsed_ok, parse_err = parse_batched_model_response(
+        raw_content, pair_keys
+    )
+    status = "ok" if parsed_ok else "invalid_json"
+    active_monitor.record_model_call(
+        model_id=model_id, status=status, latency_s=latency_s
+    )
+    merged_votes = {**base_votes, **parsed_votes}
+    record = _build_model_vote_record(
+        model_id=model_id,
+        pair_votes=merged_votes,
+        latency_s=latency_s,
+        status=status,
+        error=parse_err,
+    )
+    return {"votes": [record]}
+
+
+def _record_failure_result(
+    model_id: str,
+    exc: Exception,
+    pair_keys: list[str],
+    base_votes: dict[str, dict[str, Any]],
+    latency_s: float,
+    active_monitor: PerformanceMonitor,
+) -> dict[str, Any]:
+    err_code = classify_error_code(exc)
+    reason = classify_error(exc)
+    active_monitor.record_model_call(
+        model_id=model_id,
+        status="error",
+        latency_s=latency_s,
+        error_code=err_code,
+    )
+    failed_votes = {
+        pk: make_unknown_pair_vote(pk, reason, available=False, error=reason)
+        for pk in pair_keys
+    }
+    merged_votes = {**base_votes, **failed_votes}
+    record = _build_model_vote_record(
+        model_id=model_id,
+        pair_votes=merged_votes,
+        latency_s=latency_s,
+        status="error",
+        error=sanitize_error_message(exc),
+    )
+    return {"votes": [record]}
 
 
 def make_model_node(
     model_id: str,
     llm_factory: Callable[[str], Any] = build_featherless_client,
     monitor: PerformanceMonitor | None = None,
+    max_attempts: int = MODEL_MAX_ATTEMPTS,
+    retry_base_delay: float = RETRY_BASE_DELAY_SECONDS,
 ) -> RunnableLambda:
     """
     Create a LangGraph model node supporting both sync (threadpool parallel) and
-    async (asyncio parallel) batched calls to Featherless AI.
+    async (asyncio parallel) batched calls to Featherless AI with exponential
+    backoff retries (max 3 attempts) on transient failures/429s.
     """
     active_monitor = monitor if monitor is not None else performance_monitor
+    attempts = max(1, int(max_attempts))
 
     def _run_sync(state: State) -> dict[str, Any]:
         pairs_with_evidence, base_votes, language = _prepare_model_inputs(state)
@@ -578,49 +715,35 @@ def make_model_node(
         pair_keys = list(pairs_with_evidence.keys())
         messages = build_batched_messages(pairs_with_evidence, language=language)
         t0 = time.perf_counter()
+        last_exc: Exception | None = None
 
-        try:
-            llm = llm_factory(model_id)
-            response = llm.invoke(messages)
-            latency_s = time.perf_counter() - t0
-            parsed_votes, parsed_ok, parse_err = parse_batched_model_response(
-                getattr(response, "content", response), pair_keys
-            )
-            status = "ok" if parsed_ok else "invalid_json"
-            active_monitor.record_model_call(
-                model_id=model_id, status=status, latency_s=latency_s
-            )
-            merged_votes = {**base_votes, **parsed_votes}
-            record = _build_model_vote_record(
-                model_id=model_id,
-                pair_votes=merged_votes,
-                latency_s=latency_s,
-                status=status,
-                error=parse_err,
-            )
-            return {"votes": [record]}
-        except Exception as exc:
-            latency_s = time.perf_counter() - t0
-            err_code = classify_error_code(exc)
-            reason = classify_error(exc)
-            active_monitor.record_model_call(
-                model_id=model_id,
-                status="error",
-                latency_s=latency_s,
-                error_code=err_code,
-            )
-            failed_votes = {
-                pk: make_unknown_pair_vote(pk, reason) for pk in pair_keys
-            }
-            merged_votes = {**base_votes, **failed_votes}
-            record = _build_model_vote_record(
-                model_id=model_id,
-                pair_votes=merged_votes,
-                latency_s=latency_s,
-                status="error",
-                error=sanitize_error_message(exc),
-            )
-            return {"votes": [record]}
+        for attempt in range(attempts):
+            try:
+                llm = llm_factory(model_id)
+                response = llm.invoke(messages)
+                latency_s = time.perf_counter() - t0
+                return _record_success_result(
+                    model_id,
+                    getattr(response, "content", response),
+                    pair_keys,
+                    base_votes,
+                    latency_s,
+                    active_monitor,
+                )
+            except Exception as exc:
+                last_exc = exc
+                if attempt + 1 < attempts and _is_retryable_model_error(exc):
+                    delay = retry_base_delay * (2**attempt)
+                    if delay > 0:
+                        time.sleep(delay)
+                    continue
+                break
+
+        latency_s = time.perf_counter() - t0
+        assert last_exc is not None
+        return _record_failure_result(
+            model_id, last_exc, pair_keys, base_votes, latency_s, active_monitor
+        )
 
     async def _run_async(state: State) -> dict[str, Any]:
         pairs_with_evidence, base_votes, language = _prepare_model_inputs(state)
@@ -639,49 +762,35 @@ def make_model_node(
         pair_keys = list(pairs_with_evidence.keys())
         messages = build_batched_messages(pairs_with_evidence, language=language)
         t0 = time.perf_counter()
+        last_exc: Exception | None = None
 
-        try:
-            llm = llm_factory(model_id)
-            response = await llm.ainvoke(messages)
-            latency_s = time.perf_counter() - t0
-            parsed_votes, parsed_ok, parse_err = parse_batched_model_response(
-                getattr(response, "content", response), pair_keys
-            )
-            status = "ok" if parsed_ok else "invalid_json"
-            active_monitor.record_model_call(
-                model_id=model_id, status=status, latency_s=latency_s
-            )
-            merged_votes = {**base_votes, **parsed_votes}
-            record = _build_model_vote_record(
-                model_id=model_id,
-                pair_votes=merged_votes,
-                latency_s=latency_s,
-                status=status,
-                error=parse_err,
-            )
-            return {"votes": [record]}
-        except Exception as exc:
-            latency_s = time.perf_counter() - t0
-            err_code = classify_error_code(exc)
-            reason = classify_error(exc)
-            active_monitor.record_model_call(
-                model_id=model_id,
-                status="error",
-                latency_s=latency_s,
-                error_code=err_code,
-            )
-            failed_votes = {
-                pk: make_unknown_pair_vote(pk, reason) for pk in pair_keys
-            }
-            merged_votes = {**base_votes, **failed_votes}
-            record = _build_model_vote_record(
-                model_id=model_id,
-                pair_votes=merged_votes,
-                latency_s=latency_s,
-                status="error",
-                error=sanitize_error_message(exc),
-            )
-            return {"votes": [record]}
+        for attempt in range(attempts):
+            try:
+                llm = llm_factory(model_id)
+                response = await llm.ainvoke(messages)
+                latency_s = time.perf_counter() - t0
+                return _record_success_result(
+                    model_id,
+                    getattr(response, "content", response),
+                    pair_keys,
+                    base_votes,
+                    latency_s,
+                    active_monitor,
+                )
+            except Exception as exc:
+                last_exc = exc
+                if attempt + 1 < attempts and _is_retryable_model_error(exc):
+                    delay = retry_base_delay * (2**attempt)
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    continue
+                break
+
+        latency_s = time.perf_counter() - t0
+        assert last_exc is not None
+        return _record_failure_result(
+            model_id, last_exc, pair_keys, base_votes, latency_s, active_monitor
+        )
 
     return RunnableLambda(func=_run_sync, afunc=_run_async)
 
@@ -700,12 +809,17 @@ def _enrich_response_with_stage5_features(
     normalized_medicines = list(state.get("normalized_medicines") or validated.medicines)
     generics = list(state.get("generics") or [])
     evidence_map: dict[str, str] = state.get("evidence") or {}
+    evidence_meta: dict[str, dict[str, Any]] = state.get("evidence_meta") or {}
 
     evidence_by_pair: dict[tuple[str, str], str] = {}
+    evidence_meta_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
     for pair_key, ev_text in evidence_map.items():
         left, right = parse_pair_key(pair_key)
         if left and right:
-            evidence_by_pair[canonical_pair(left, right)] = ev_text
+            pair_tup = canonical_pair(left, right)
+            evidence_by_pair[pair_tup] = ev_text
+            if pair_key in evidence_meta:
+                evidence_meta_by_pair[pair_tup] = evidence_meta[pair_key]
 
     # Feature 1: Duplicate active ingredient detection (from verified normalization only)
     duplicate_warnings = detect_duplicate_ingredients(normalized_medicines)
@@ -716,7 +830,10 @@ def _enrich_response_with_stage5_features(
     for inter in validated.interactions:
         pair_tuple = canonical_pair(inter.pair[0], inter.pair[1])
         ev_text = evidence_by_pair.get(pair_tuple, "")
-        cov = assess_evidence_coverage(pair_tuple[0], pair_tuple[1], ev_text)
+        pair_meta = evidence_meta_by_pair.get(pair_tuple)
+        cov = assess_evidence_coverage(
+            pair_tuple[0], pair_tuple[1], ev_text, pair_meta=pair_meta
+        )
         coverage_by_pair[pair_tuple] = cov
         enriched_interactions.append(inter.model_copy(update={"evidenceCoverage": cov}))
 
@@ -724,7 +841,10 @@ def _enrich_response_with_stage5_features(
     for pair_tuple, ev_text in evidence_by_pair.items():
         if pair_tuple not in coverage_by_pair:
             coverage_by_pair[pair_tuple] = assess_evidence_coverage(
-                pair_tuple[0], pair_tuple[1], ev_text
+                pair_tuple[0],
+                pair_tuple[1],
+                ev_text,
+                pair_meta=evidence_meta_by_pair.get(pair_tuple),
             )
 
     coverage_summary = summarize_evidence_coverage(list(coverage_by_pair.values()))
@@ -742,14 +862,16 @@ def _enrich_response_with_stage5_features(
         interactions=enriched_interactions,
         evidence_by_pair=evidence_by_pair,
         coverage_by_pair=coverage_by_pair,
+        evidence_meta_by_pair=evidence_meta_by_pair,
     )
 
     # Feature 5: Privacy-safe agreement telemetry (no medicine names recorded)
     for item in explainability_items:
-        monitor.record_pair_agreement(
-            agreement_status=item.agreementStatus,
-            has_evidence=(item.evidenceCoverage.status != "unavailable"),
-        )
+        if item.modelVotes:
+            monitor.record_pair_agreement(
+                agreement_status=item.agreementStatus,
+                has_evidence=(item.evidenceCoverage.status != "unavailable"),
+            )
 
     enriched = CheckResponse(
         medicines=validated.medicines,
@@ -878,6 +1000,8 @@ def build_graph(
     models: tuple[str, ...] = SELECTED_MODELS,
     llm_factory: Callable[[str], Any] = build_featherless_client,
     monitor: PerformanceMonitor | None = None,
+    max_attempts: int = MODEL_MAX_ATTEMPTS,
+    retry_base_delay: float = RETRY_BASE_DELAY_SECONDS,
 ):
     """Build and compile the MediCheck LangGraph pipeline."""
     active_monitor = monitor if monitor is not None else performance_monitor
@@ -895,7 +1019,13 @@ def build_graph(
         node_name = f"model_{index}"
         builder.add_node(
             node_name,
-            make_model_node(model_id, llm_factory=llm_factory, monitor=active_monitor),
+            make_model_node(
+                model_id,
+                llm_factory=llm_factory,
+                monitor=active_monitor,
+                max_attempts=max_attempts,
+                retry_base_delay=retry_base_delay,
+            ),
         )
         builder.add_edge("evidence", node_name)
         builder.add_edge(node_name, "consensus")

@@ -10,6 +10,7 @@ import type {
   EvidenceCoverageSummary,
   ExplainabilityItem,
   Interaction,
+  InteractionStatus,
   MedicineEntry,
   ModelPerformanceStats,
   ModelVote,
@@ -25,6 +26,13 @@ const VALID_SEVERITIES = new Set<Severity>([
   "moderate",
   "severe",
   "unknown",
+]);
+
+const VALID_INTERACTION_STATUSES = new Set<InteractionStatus>([
+  "DOCUMENTED",
+  "NO_DOCUMENTED_INTERACTION",
+  "NOT_CHECKED",
+  "INSUFFICIENT_OR_CONFLICTING",
 ]);
 
 const VALID_CONFIDENCES = new Set<Confidence>(["high", "medium", "low"]);
@@ -82,6 +90,16 @@ function isMedicineEntry(value: unknown): value is MedicineEntry {
 
 function isModelVote(value: unknown): value is ModelVote {
   if (!isRecord(value)) return false;
+  if (value.available !== undefined && typeof value.available !== "boolean") {
+    return false;
+  }
+  if (
+    value.error !== undefined &&
+    value.error !== null &&
+    typeof value.error !== "string"
+  ) {
+    return false;
+  }
   return (
     typeof value.model === "string" &&
     typeof value.severity === "string" &&
@@ -90,8 +108,42 @@ function isModelVote(value: unknown): value is ModelVote {
   );
 }
 
+function isEvidenceCitation(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.source === "string" &&
+    typeof value.section === "string" &&
+    typeof value.snippet === "string" &&
+    typeof value.verified === "boolean"
+  );
+}
+
 function isEvidenceCoverage(value: unknown): value is EvidenceCoverage {
   if (!isRecord(value)) return false;
+  if (
+    value.sectionsSearched !== undefined &&
+    !isStringArray(value.sectionsSearched)
+  ) {
+    return false;
+  }
+  if (value.termsSearched !== undefined && !isStringArray(value.termsSearched)) {
+    return false;
+  }
+  if (value.matchedTerms !== undefined && !isStringArray(value.matchedTerms)) {
+    return false;
+  }
+  if (
+    value.unmatchedTerms !== undefined &&
+    !isStringArray(value.unmatchedTerms)
+  ) {
+    return false;
+  }
+  if (
+    value.retrievalFailedDrugs !== undefined &&
+    !isStringArray(value.retrievalFailedDrugs)
+  ) {
+    return false;
+  }
   return (
     typeof value.status === "string" &&
     VALID_COVERAGE_STATUSES.has(value.status as EvidenceCoverageStatus) &&
@@ -120,6 +172,19 @@ function isEvidenceCoverageSummary(
 function isInteraction(value: unknown): value is Interaction {
   if (!isRecord(value)) return false;
   if (!isPairTuple(value.pair)) return false;
+  if (
+    value.status !== undefined &&
+    (typeof value.status !== "string" ||
+      !VALID_INTERACTION_STATUSES.has(value.status as InteractionStatus))
+  ) {
+    return false;
+  }
+  if (
+    value.citations !== undefined &&
+    (!Array.isArray(value.citations) || !value.citations.every(isEvidenceCitation))
+  ) {
+    return false;
+  }
   if (
     value.evidenceCoverage !== undefined &&
     value.evidenceCoverage !== null &&
@@ -155,6 +220,13 @@ function isDuplicateIngredientWarning(
 
 function isPairwiseMatrixEntry(value: unknown): value is PairwiseMatrixEntry {
   if (!isRecord(value)) return false;
+  if (
+    value.status !== undefined &&
+    (typeof value.status !== "string" ||
+      !VALID_INTERACTION_STATUSES.has(value.status as InteractionStatus))
+  ) {
+    return false;
+  }
   return (
     isPairTuple(value.pair) &&
     typeof value.severity === "string" &&
@@ -182,6 +254,13 @@ function isPairwiseMatrix(value: unknown): value is PairwiseMatrix {
 
 function isExplainabilityItem(value: unknown): value is ExplainabilityItem {
   if (!isRecord(value)) return false;
+  if (
+    value.status !== undefined &&
+    (typeof value.status !== "string" ||
+      !VALID_INTERACTION_STATUSES.has(value.status as InteractionStatus))
+  ) {
+    return false;
+  }
   return (
     isPairTuple(value.pair) &&
     typeof value.consensusSeverity === "string" &&

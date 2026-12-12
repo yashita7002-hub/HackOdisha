@@ -125,10 +125,17 @@ class TestEvidenceCoverageAndGrounding(unittest.TestCase):
         self.assertEqual(cov_partial.status, "partial")
         self.assertEqual(len(cov_partial.sourcesWithEvidence), 1)
 
-        # Missing evidence sentinel
+        # Both labels retrieved with no cross-mention -> available ("none" interaction evidence)
         ap_text = get_evidence("aspirin", "paracetamol")
-        self.assertEqual(ap_text, NO_EVIDENCE_SENTINEL)
-        cov_missing = assess_evidence_coverage("aspirin", "paracetamol", ap_text)
+        self.assertNotEqual(ap_text, NO_EVIDENCE_SENTINEL)
+        cov_ap = assess_evidence_coverage("aspirin", "paracetamol", ap_text)
+        self.assertEqual(cov_ap.status, "available")
+        self.assertEqual(set(cov_ap.sourcesWithEvidence), {"aspirin", "paracetamol"})
+
+        # Missing evidence sentinel (unknown / unretrieved drug)
+        missing_text = get_evidence("aspirin", "unknown")
+        self.assertEqual(missing_text, NO_EVIDENCE_SENTINEL)
+        cov_missing = assess_evidence_coverage("aspirin", "unknown", missing_text)
         self.assertEqual(cov_missing.status, "unavailable")
         self.assertEqual(cov_missing.sourcesWithEvidence, [])
         self.assertIn("absence of evidence does not mean absence of interaction", cov_missing.note.lower())
@@ -395,6 +402,8 @@ class TestFullPipelineAndFastAPI(unittest.TestCase):
         test_graph = build_graph(
             llm_factory=lambda mid: MixedBehaviorLLM(mid),
             monitor=isolated_monitor,
+            max_attempts=1,
+            retry_base_delay=0.0,
         )
 
         # 1. Sync full pipeline with Dolo + Combiflam (duplicate paracetamol!) + Ecosprin + Warf
@@ -416,7 +425,8 @@ class TestFullPipelineAndFastAPI(unittest.TestCase):
         # Feature 2: Evidence coverage summary
         self.assertIsNotNone(resp.evidenceCoverageSummary)
         self.assertEqual(resp.evidenceCoverageSummary.totalPairs, 6)
-        self.assertEqual(resp.evidenceCoverageSummary.unavailablePairs, 2)
+        self.assertEqual(resp.evidenceCoverageSummary.availablePairs, 6)
+        self.assertEqual(resp.evidenceCoverageSummary.unavailablePairs, 0)
 
         # Feature 3: Pairwise matrix covers all 4*3/2 = 6 unique pairs
         self.assertIsNotNone(resp.pairwiseMatrix)
@@ -535,7 +545,12 @@ class TestFullPipelineAndFastAPI(unittest.TestCase):
                     )
                 )
 
-        g = build_graph(llm_factory=lambda mid: TimeoutLLM(mid), monitor=mon)
+        g = build_graph(
+            llm_factory=lambda mid: TimeoutLLM(mid),
+            monitor=mon,
+            max_attempts=1,
+            retry_base_delay=0.0,
+        )
 
         async def _run() -> None:
             t0 = time.perf_counter()

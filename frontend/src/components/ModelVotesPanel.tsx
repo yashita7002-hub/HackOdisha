@@ -62,9 +62,18 @@ export function ModelVotesPanel({
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
 
-  const allEqual =
-    modelVotes.length > 0 &&
-    modelVotes.every((vote) => vote.severity === modelVotes[0].severity);
+  if (modelVotes.length === 0) {
+    return null;
+  }
+
+  const respondingVotes = modelVotes.filter((vote) => vote.available !== false);
+  const unavailableCount = modelVotes.length - respondingVotes.length;
+
+  const allRespondingEqual =
+    respondingVotes.length > 0 &&
+    respondingVotes.every(
+      (vote) => vote.severity === respondingVotes[0].severity
+    );
 
   return (
     <div className="border-t border-hairline pt-3">
@@ -97,29 +106,39 @@ export function ModelVotesPanel({
             <div
               className={clsx(
                 "mb-3 rounded-[8px] border px-3 py-1.5 text-[12.5px] font-medium",
-                allEqual
-                  ? "border-safe-border bg-safe-tint text-safe-text"
-                  : "border-moderate-border bg-moderate-tint text-moderate-text"
+                respondingVotes.length === 0
+                  ? "border-moderate-border bg-moderate-tint text-moderate-text"
+                  : allRespondingEqual
+                    ? "border-safe-border bg-safe-tint text-safe-text"
+                    : "border-moderate-border bg-moderate-tint text-moderate-text"
               )}
             >
-              {allEqual
-                ? "All models agree"
-                : "Models disagree on this pair"}
+              {respondingVotes.length === 0
+                ? "All models were unavailable for this pair"
+                : allRespondingEqual
+                  ? unavailableCount > 0
+                    ? `All ${respondingVotes.length} responding models agree (${unavailableCount} unavailable)`
+                    : "All models agree"
+                  : "Responding models disagree on this pair"}
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {modelVotes.map((vote, index) => {
                 const shortName = vote.model.split("/").pop() || vote.model;
-                const differsFromCard = vote.severity !== cardSeverity;
+                const isUnavailable = vote.available === false;
+                const differsFromCard =
+                  !isUnavailable && vote.severity !== cardSeverity;
 
                 return (
                   <div
                     key={`${vote.model}-${index}`}
                     className={clsx(
                       "flex flex-col gap-2.5 rounded-[10px] border bg-surface-sunk p-3",
-                      differsFromCard
-                        ? "border-dashed border-moderate-border"
-                        : "border-hairline"
+                      isUnavailable
+                        ? "border-dashed border-unknown-border opacity-80"
+                        : differsFromCard
+                          ? "border-dashed border-moderate-border"
+                          : "border-hairline"
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -129,10 +148,22 @@ export function ModelVotesPanel({
                       >
                         {shortName}
                       </span>
-                      <SeverityBadge severity={vote.severity} />
+                      {isUnavailable ? (
+                        <span className="inline-flex items-center rounded-full border border-unknown-border bg-unknown-tint px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-unknown-text">
+                          UNAVAILABLE
+                        </span>
+                      ) : (
+                        <SeverityBadge severity={vote.severity} />
+                      )}
                     </div>
 
-                    <ReasoningText text={vote.reasoning} />
+                    <ReasoningText
+                      text={
+                        isUnavailable
+                          ? vote.error || vote.reasoning || "Model unavailable."
+                          : vote.reasoning
+                      }
+                    />
                   </div>
                 );
               })}
