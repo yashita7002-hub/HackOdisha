@@ -21,11 +21,11 @@ export function EmptyStatePanel({
   onSelectPreset: (medicines: string[]) => void;
 }) {
   return (
-    <div className="rounded-[14px] border border-[#E8E6E1] bg-[#FFFFFF] p-6 text-center sm:p-8">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E6E1] bg-[#FAFAF8] text-[#6B7076]">
+    <div className="rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF] p-6 text-center sm:p-8">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-[#E3DFD7] bg-[#F7F5F0] text-[#575C63]">
         <FileSearch className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
       </div>
-      <p className="mt-3 text-[15px] leading-[1.6] text-[#6B7076]">
+      <p className="mt-3 text-[15px] leading-[1.6] text-[#575C63]">
         Add at least two medicines to check how they interact.
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
@@ -34,7 +34,7 @@ export function EmptyStatePanel({
             key={preset.label}
             type="button"
             onClick={() => onSelectPreset(preset.medicines)}
-            className="inline-flex min-h-[44px] items-center rounded-full border border-[#E8E6E1] bg-[#FAFAF8] px-3.5 py-2 text-[13px] font-medium text-[#111214] transition-colors duration-150 hover:border-[#111214]/30 hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-2"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[#E3DFD7] bg-[#F7F5F0] px-3.5 py-2 text-[13px] font-medium text-[#181A1F] transition-colors duration-150 hover:border-[#181A1F]/30 hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-2"
           >
             {preset.label}
           </button>
@@ -48,11 +48,11 @@ export function LoadingStatePanel({ isSlow }: { isSlow: boolean }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <p className="text-[14px] font-medium text-[#111214]">
+        <p className="text-[14px] font-medium text-[#181A1F]">
           Asking three models and checking drug labels…
         </p>
         {isSlow && (
-          <p className="text-[13.5px] text-[#6B7076]">
+          <p className="text-[13.5px] text-[#575C63]">
             The server may be waking up. This can take up to a minute on the
             first request.
           </p>
@@ -63,7 +63,7 @@ export function LoadingStatePanel({ isSlow }: { isSlow: boolean }) {
         <div
           key={item}
           aria-hidden="true"
-          className="rounded-[14px] border border-[#E8E6E1] bg-[#FFFFFF] p-5 sm:p-6"
+          className="rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF] p-5 sm:p-6"
         >
           <div className="flex items-center justify-between gap-4">
             <div className="skeleton-shimmer h-5 w-44 rounded-md" />
@@ -77,7 +77,7 @@ export function LoadingStatePanel({ isSlow }: { isSlow: boolean }) {
             <div className="skeleton-shimmer h-4 w-full rounded" />
             <div className="skeleton-shimmer h-4 w-5/6 rounded" />
           </div>
-          <div className="mt-4 border-l-2 border-[#E8E6E1] pl-3.5 space-y-2">
+          <div className="mt-4 border-l-2 border-[#E3DFD7] pl-3.5 space-y-2">
             <div className="skeleton-shimmer h-3 w-16 rounded" />
             <div className="skeleton-shimmer h-4 w-4/5 rounded" />
           </div>
@@ -97,7 +97,7 @@ export function ErrorStatePanel({
   return (
     <div
       role="alert"
-      className="rounded-[14px] border border-[#E8E6E1] bg-[#FFFFFF] p-6 sm:p-8"
+      className="rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF] p-6 sm:p-8"
     >
       <div className="flex items-start gap-3">
         <ShieldAlert
@@ -105,16 +105,16 @@ export function ErrorStatePanel({
           aria-hidden="true"
         />
         <div>
-          <h2 className="text-[16px] font-medium text-[#111214]">
+          <h2 className="text-[16px] font-medium text-[#181A1F]">
             We couldn&apos;t complete the check.
           </h2>
-          <p className="mt-1 text-[14px] leading-[1.6] text-[#6B7076]">
+          <p className="mt-1 text-[14px] leading-[1.6] text-[#575C63]">
             {message}
           </p>
           <button
             type="button"
             onClick={onRetry}
-            className="mt-4 inline-flex min-h-[44px] items-center rounded-[10px] bg-[#111214] px-4 py-2 text-[14px] font-medium text-[#FFFFFF] transition-colors duration-150 hover:bg-[#2A2C30] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-2"
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-[10px] bg-[#181A1F] px-4 py-2 text-[14px] font-medium text-[#FFFFFF] transition-colors duration-150 hover:bg-[#2D3038] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-2"
           >
             Try again
           </button>

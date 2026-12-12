@@ -42,9 +42,9 @@ export const SEVERITY_PALETTE: Record<Severity, SeverityStyle> = {
   },
   unknown: {
     label: "UNKNOWN",
-    text: "#667085",
-    tint: "#F2F4F7",
-    border: "#D0D5DD",
+    text: "#575C63",
+    tint: "#F1EFEA",
+    border: "#D6D1C7",
   },
 };
 

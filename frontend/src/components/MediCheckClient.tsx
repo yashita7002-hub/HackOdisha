@@ -250,18 +250,18 @@ export function MediCheckClient() {
   const showStartOver = medicines.length > 0 || hasResults;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAFAF8]">
+    <div className="flex min-h-screen flex-col bg-[#F7F5F0]">
       <Header activePath="/" />
 
       <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-10 sm:px-6 sm:py-12">
         <section ref={inputSectionRef} aria-labelledby="hero-heading">
           <h1
             id="hero-heading"
-            className="font-serif text-[32px] leading-[1.12] tracking-[-0.02em] text-[#111214] sm:text-[40px]"
+            className="font-serif text-[32px] leading-[1.12] tracking-[-0.02em] text-[#181A1F] sm:text-[40px]"
           >
             Check your medicines, with a second and third opinion.
           </h1>
-          <p className="mt-3 text-[15px] leading-[1.6] text-[#6B7076] sm:text-[16px]">
+          <p className="mt-3 text-[15px] leading-[1.6] text-[#575C63] sm:text-[16px]">
             Enter Indian brand names or generics to review drug-label evidence
             across three independent AI models.
           </p>
@@ -282,7 +282,7 @@ export function MediCheckClient() {
             />
 
             {isStale && (
-              <p className="text-[13px] text-[#6B7076]">
+              <p className="text-[13px] text-[#575C63]">
                 Medicines changed. Press Check again to update results.
               </p>
             )}
@@ -291,7 +291,7 @@ export function MediCheckClient() {
               <button
                 type="submit"
                 disabled={!canCheck}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#111214] px-5 py-2.5 text-[15px] font-medium text-[#FFFFFF] transition-colors duration-150 hover:bg-[#2A2C30] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-[#181A1F] px-5 py-2.5 text-[15px] font-medium text-[#FFFFFF] transition-colors duration-150 hover:bg-[#2D3038] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {isLoading ? (
                   <>
@@ -310,14 +310,14 @@ export function MediCheckClient() {
                 <button
                   type="button"
                   onClick={handleStartOver}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#E8E6E1] bg-transparent px-4 py-2.5 text-[15px] font-medium text-[#111214] transition-colors duration-150 hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-2"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#E3DFD7] bg-transparent px-4 py-2.5 text-[15px] font-medium text-[#181A1F] transition-colors duration-150 hover:bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-2"
                 >
                   Start over
                 </button>
               )}
 
               {medicines.length < 2 && !isLoading && (
-                <span className="text-[13px] text-[#6B7076]">
+                <span className="text-[13px] text-[#575C63]">
                   Add at least 2 medicines to check
                 </span>
               )}
@@ -362,13 +362,13 @@ export function MediCheckClient() {
           {effectiveState === "results" && effectiveResponse && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[12px] font-medium uppercase tracking-wider text-[#6B7076]">
+                <span className="text-[12px] font-medium uppercase tracking-wider text-[#575C63]">
                   Results
                 </span>
                 <button
                   type="button"
                   onClick={handleEditMedicines}
-                  className="inline-flex min-h-[44px] items-center px-1 text-[14px] font-medium text-[#6B7076] underline underline-offset-4 transition-colors duration-150 hover:text-[#111214] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-2"
+                  className="inline-flex min-h-[44px] items-center px-1 text-[14px] font-medium text-[#575C63] underline underline-offset-4 transition-colors duration-150 hover:text-[#181A1F] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-2"
                 >
                   Edit medicines
                 </button>
@@ -388,7 +388,7 @@ export function MediCheckClient() {
               >
                 <NormalizedStrip medicines={effectiveResponse.medicines} />
 
-                <p className="text-[14px] text-[#6B7076]">
+                <p className="text-[14px] text-[#575C63]">
                   {buildSummaryLine(effectiveResponse)}
                 </p>
 

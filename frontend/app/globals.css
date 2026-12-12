@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #fafaf8;
+  --bg: #f7f5f0;
   --surface: #ffffff;
-  --ink: #111214;
-  --muted: #6b7076;
-  --hairline: #e8e6e1;
+  --ink: #181a1f;
+  --muted: #575c63;
+  --hairline: #e3dfd7;
 }
 
 @theme inline {
@@ -66,7 +66,7 @@ body {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #f3f1ec 25%, #faf9f6 50%, #f3f1ec 75%);
+  background: linear-gradient(90deg, #edeae2 25%, #f7f5f0 50%, #edeae2 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
 }

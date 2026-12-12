@@ -36,7 +36,7 @@ function ReasoningText({ text }: { text: string }) {
       <p
         ref={textRef}
         className={clsx(
-          "text-[13.5px] leading-[1.55] text-[#6B7076]",
+          "text-[13.5px] leading-[1.55] text-[#575C63]",
           !expanded && "line-clamp-6"
         )}
       >
@@ -46,7 +46,7 @@ function ReasoningText({ text }: { text: string }) {
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="mt-1 inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#111214] underline underline-offset-2 hover:text-[#6B7076] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-2"
+          className="mt-1 inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#181A1F] underline underline-offset-2 hover:text-[#575C63] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-2"
         >
           {expanded ? "Show less" : "Show more"}
         </button>
@@ -67,18 +67,18 @@ export function ModelVotesPanel({
     modelVotes.every((vote) => vote.severity === modelVotes[0].severity);
 
   return (
-    <div className="border-t border-[#E8E6E1] pt-3">
+    <div className="border-t border-[#E3DFD7] pt-3">
       <button
         type="button"
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] px-1 text-[14px] font-medium text-[#111214] transition-colors duration-150 hover:text-[#6B7076] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-2"
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] px-1 text-[14px] font-medium text-[#181A1F] transition-colors duration-150 hover:text-[#575C63] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-2"
       >
         <span>Compare model votes</span>
         <ChevronDown
           className={clsx(
-            "h-4 w-4 text-[#6B7076] transition-transform duration-200 ease-out",
+            "h-4 w-4 text-[#575C63] transition-transform duration-200 ease-out",
             isOpen && "rotate-180"
           )}
           aria-hidden="true"
@@ -116,16 +116,16 @@ export function ModelVotesPanel({
                   <div
                     key={`${vote.model}-${index}`}
                     className={clsx(
-                      "flex flex-col gap-2.5 rounded-[10px] border bg-[#FAFAF8] p-3",
+                      "flex flex-col gap-2.5 rounded-[10px] border bg-[#F7F5F0] p-3",
                       differsFromCard
                         ? "border-dashed border-[#FEDF89]"
-                        : "border-[#E8E6E1]"
+                        : "border-[#E3DFD7]"
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         title={vote.model}
-                        className="truncate font-mono text-[12px] text-[#6B7076]"
+                        className="truncate font-mono text-[12px] text-[#575C63]"
                       >
                         {shortName}
                       </span>

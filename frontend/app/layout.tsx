@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${instrumentSerif.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[#FAFAF8] text-[#111214] font-sans">
+      <body className="flex min-h-full flex-col bg-[#F7F5F0] text-[#181A1F] font-sans">
         {children}
       </body>
     </html>

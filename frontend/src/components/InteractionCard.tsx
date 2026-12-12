@@ -25,7 +25,7 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
   return (
     <li
       className={clsx(
-        "card-stagger rounded-[14px] border border-[#E8E6E1] bg-[#FFFFFF] p-5 sm:p-6",
+        "card-stagger rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF] p-5 sm:p-6",
         isSevere && "border-t-[3px]"
       )}
       style={{
@@ -34,13 +34,13 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
       }}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h3 className="text-[18px] font-medium leading-snug text-[#111214]">
+        <h3 className="text-[18px] font-medium leading-snug text-[#181A1F]">
           {pairTitle}
         </h3>
         <SeverityBadge severity={interaction.severity} />
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-[13px] text-[#6B7076]">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-[13px] text-[#575C63]">
         <ConfidenceBadge confidence={interaction.confidence} />
         <span>
           {agreeingVotes} of {interaction.modelVotes.length} models agree
@@ -52,7 +52,7 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
         )}
       </div>
 
-      <p className="mt-4 text-[15px] leading-[1.6] text-[#111214]">
+      <p className="mt-4 text-[15px] leading-[1.6] text-[#181A1F]">
         {interaction.explanation}
       </p>
 
@@ -60,10 +60,10 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
         className="mt-4 border-l-2 pl-3.5"
         style={{ borderColor: palette.text }}
       >
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7076]">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#575C63]">
           Advice
         </p>
-        <p className="mt-1 text-[15px] leading-[1.6] text-[#111214]">
+        <p className="mt-1 text-[15px] leading-[1.6] text-[#181A1F]">
           {interaction.advice}
         </p>
         {isSevere && (
@@ -73,16 +73,16 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
         )}
       </div>
 
-      <div className="mt-4 border-l-2 border-[#E8E6E1] pl-3.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7076]">
+      <div className="mt-4 border-l-2 border-[#E3DFD7] pl-3.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#575C63]">
           From the drug label
         </p>
         {interaction.evidenceQuote ? (
-          <blockquote className="mt-1 font-serif text-[16px] italic leading-[1.55] text-[#6B7076]">
+          <blockquote className="mt-1 font-serif text-[16px] italic leading-[1.55] text-[#575C63]">
             &ldquo;{interaction.evidenceQuote}&rdquo;
           </blockquote>
         ) : (
-          <p className="mt-1 text-[14px] text-[#6B7076]">
+          <p className="mt-1 text-[14px] text-[#575C63]">
             No label evidence found for this pair.
           </p>
         )}

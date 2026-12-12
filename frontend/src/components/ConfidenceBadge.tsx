@@ -20,7 +20,7 @@ export function ConfidenceBadge({ confidence }: ConfidenceBadgeProps) {
         "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap",
         isLow
           ? "border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]"
-          : "border-[#E8E6E1] bg-[#FFFFFF] text-[#6B7076]"
+          : "border-[#E3DFD7] bg-[#FFFFFF] text-[#575C63]"
       )}
     >
       {CONFIDENCE_LABELS[confidence]}

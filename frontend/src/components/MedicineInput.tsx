@@ -184,12 +184,12 @@ export function MedicineInput({
       <div className="mb-2 flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
-          className="text-[12px] font-medium uppercase tracking-wider text-[#6B7076]"
+          className="text-[12px] font-medium uppercase tracking-wider text-[#575C63]"
         >
           Medicines
         </label>
         <span
-          className="text-[12px] font-medium tabular-nums text-[#6B7076]"
+          className="text-[12px] font-medium tabular-nums text-[#575C63]"
           aria-live="polite"
         >
           {medicines.length} / {MAX_MEDICINES}
@@ -200,8 +200,8 @@ export function MedicineInput({
         <div
           className={clsx(
             "min-h-[52px] rounded-[10px] border bg-[#FFFFFF] p-2 transition-colors duration-150",
-            "border-[#E8E6E1] focus-within:outline-2 focus-within:outline-[#111214] focus-within:outline-offset-2",
-            isInputDisabled && "bg-[#FAFAF8]"
+            "border-[#E3DFD7] focus-within:outline-2 focus-within:outline-[#181A1F] focus-within:outline-offset-2",
+            isInputDisabled && "bg-[#F7F5F0]"
           )}
           onClick={() => {
             if (!isInputDisabled) {
@@ -213,7 +213,7 @@ export function MedicineInput({
             {medicines.map((medicine, index) => (
               <span
                 key={`${medicine.toLowerCase()}-${index}`}
-                className="chip-enter inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#E8E6E1] bg-[#FFFFFF] pl-3 pr-1.5 py-1 text-[14px] font-medium text-[#111214]"
+                className="chip-enter inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#E3DFD7] bg-[#FFFFFF] pl-3 pr-1.5 py-1 text-[14px] font-medium text-[#181A1F]"
               >
                 <span>{medicine}</span>
                 <button
@@ -224,7 +224,7 @@ export function MedicineInput({
                   }}
                   disabled={disabled}
                   aria-label={`Remove ${medicine}`}
-                  className="inline-flex h-11 w-11 -my-2 -mr-2 items-center justify-center rounded-full text-[#6B7076] transition-colors duration-150 hover:bg-[#F2F4F7] hover:text-[#111214] focus-visible:outline-2 focus-visible:outline-[#111214] focus-visible:outline-offset-1 disabled:opacity-40"
+                  className="inline-flex h-11 w-11 -my-2 -mr-2 items-center justify-center rounded-full text-[#575C63] transition-colors duration-150 hover:bg-[#EFECE5] hover:text-[#181A1F] focus-visible:outline-2 focus-visible:outline-[#181A1F] focus-visible:outline-offset-1 disabled:opacity-40"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -265,7 +265,7 @@ export function MedicineInput({
                   ? `${listboxId}-option-${effectiveActiveIndex}`
                   : undefined
               }
-              className="min-w-[180px] flex-1 bg-transparent px-2 py-1.5 text-[16px] text-[#111214] placeholder:text-[#6B7076]/75 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-w-[180px] flex-1 bg-transparent px-2 py-1.5 text-[16px] text-[#181A1F] placeholder:text-[#575C63]/75 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
         </div>
@@ -275,7 +275,7 @@ export function MedicineInput({
             id={listboxId}
             role="listbox"
             aria-label="Medicine suggestions"
-            className="absolute left-0 right-0 z-20 mt-1.5 max-h-60 overflow-y-auto rounded-[10px] border border-[#E8E6E1] bg-[#FFFFFF] py-1"
+            className="absolute left-0 right-0 z-20 mt-1.5 max-h-60 overflow-y-auto rounded-[10px] border border-[#E3DFD7] bg-[#FFFFFF] py-1"
           >
             {filteredSuggestions.map((suggestion, index) => {
               const isActive = index === effectiveActiveIndex;
@@ -295,8 +295,8 @@ export function MedicineInput({
                     className={clsx(
                       "flex min-h-[44px] w-full items-center px-3.5 py-2 text-left text-[15px] transition-colors duration-150",
                       isActive
-                        ? "bg-[#FAFAF8] font-medium text-[#111214]"
-                        : "text-[#111214] hover:bg-[#FAFAF8]"
+                        ? "bg-[#F7F5F0] font-medium text-[#181A1F]"
+                        : "text-[#181A1F] hover:bg-[#F7F5F0]"
                     )}
                   >
                     {suggestion}
@@ -308,7 +308,7 @@ export function MedicineInput({
         )}
       </div>
 
-      <p className="mt-2 text-[13px] text-[#6B7076]">
+      <p className="mt-2 text-[13px] text-[#575C63]">
         {atLimit
           ? "Maximum of 6 medicines reached for the demo"
           : "Press Enter to add · up to 6"}
