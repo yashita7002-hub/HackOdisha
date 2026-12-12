@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { mockAccuracyResults } from "../mockAccuracy";
 import type { AccuracyResults } from "../types";
+import { PerformanceMonitoringPanel } from "./PerformanceMonitoringPanel";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -259,6 +260,8 @@ export function AccuracyView() {
           the same as truth; models can agree and still be wrong.
         </p>
       </section>
+
+      <PerformanceMonitoringPanel />
     </div>
   );
 }
