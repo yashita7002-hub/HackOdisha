@@ -25,7 +25,7 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
   return (
     <li
       className={clsx(
-        "card-stagger rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF] p-5 sm:p-6",
+        "card-stagger rounded-[14px] border border-hairline bg-surface p-5 sm:p-6",
         isSevere && "border-t-[3px]"
       )}
       style={{
@@ -34,25 +34,25 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
       }}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h3 className="text-[18px] font-medium leading-snug text-[#181A1F]">
+        <h3 className="text-[18px] font-medium leading-snug text-ink">
           {pairTitle}
         </h3>
         <SeverityBadge severity={interaction.severity} />
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-[13px] text-[#575C63]">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-[13px] text-muted">
         <ConfidenceBadge confidence={interaction.confidence} />
         <span>
           {agreeingVotes} of {interaction.modelVotes.length} models agree
         </span>
         {interaction.needsReview && (
-          <span className="inline-flex items-center rounded-full border border-[#FEDF89] bg-[#FFFAEB] px-2.5 py-0.5 text-[12px] font-medium text-[#B54708]">
+          <span className="inline-flex items-center rounded-full border border-moderate-border bg-moderate-tint px-2.5 py-0.5 text-[12px] font-medium text-moderate-text">
             Needs pharmacist review
           </span>
         )}
       </div>
 
-      <p className="mt-4 text-[15px] leading-[1.6] text-[#181A1F]">
+      <p className="mt-4 text-[15px] leading-[1.6] text-ink-soft">
         {interaction.explanation}
       </p>
 
@@ -60,29 +60,29 @@ export function InteractionCard({ interaction, index }: InteractionCardProps) {
         className="mt-4 border-l-2 pl-3.5"
         style={{ borderColor: palette.text }}
       >
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#575C63]">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
           Advice
         </p>
-        <p className="mt-1 text-[15px] leading-[1.6] text-[#181A1F]">
+        <p className="mt-1 text-[15px] leading-[1.6] text-ink-soft">
           {interaction.advice}
         </p>
         {isSevere && (
-          <p className="mt-1.5 text-[14px] font-medium text-[#B42318]">
+          <p className="mt-1.5 text-[14px] font-medium text-severe-text">
             Consult a doctor or pharmacist before taking these together.
           </p>
         )}
       </div>
 
-      <div className="mt-4 border-l-2 border-[#E3DFD7] pl-3.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#575C63]">
+      <div className="mt-4 rounded-r-[8px] border-l-2 border-hairline bg-surface-sunk py-2.5 pl-3.5 pr-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
           From the drug label
         </p>
         {interaction.evidenceQuote ? (
-          <blockquote className="mt-1 font-serif text-[16px] italic leading-[1.55] text-[#575C63]">
+          <blockquote className="mt-1 font-serif text-[16px] italic leading-[1.55] text-ink-soft">
             &ldquo;{interaction.evidenceQuote}&rdquo;
           </blockquote>
         ) : (
-          <p className="mt-1 text-[14px] text-[#575C63]">
+          <p className="mt-1 text-[14px] text-muted">
             No label evidence found for this pair.
           </p>
         )}

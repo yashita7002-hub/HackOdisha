@@ -1,16 +1,74 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f7f5f0;
+  /* Neutrals */
+  --bg: #faf9f6;
   --surface: #ffffff;
-  --ink: #181a1f;
-  --muted: #575c63;
-  --hairline: #e3dfd7;
+  --surface-sunk: #f4f2ec;
+  --ink: #14171c;
+  --ink-soft: #3a404a;
+  --muted: #5f6672;
+  --hairline: #e7e4dd;
+  --hairline-strong: #d3cfc5;
+
+  /* Brand accent (only non-severity color) */
+  --accent: #1e3a5f;
+  --accent-hover: #16304f;
+  --accent-tint: #eef3f9;
+  --accent-border: #c9d6e8;
+  --on-accent: #ffffff;
+
+  /* Severity (semantic) */
+  --severe-text: #b42318;
+  --severe-tint: #fef3f2;
+  --severe-border: #fecdca;
+  --moderate-text: #b54708;
+  --moderate-tint: #fffaeb;
+  --moderate-border: #fedf89;
+  --safe-text: #067647;
+  --safe-tint: #ecfdf3;
+  --safe-border: #abefc6;
+  --unknown-text: #475467;
+  --unknown-tint: #f2f4f7;
+  --unknown-border: #d0d5dd;
+
+  /* Print */
+  --print-bg: #ffffff;
+  --print-ink: #000000;
 }
 
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--ink);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-border: var(--accent-border);
+  --color-on-accent: var(--on-accent);
+
+  --color-severe-text: var(--severe-text);
+  --color-severe-tint: var(--severe-tint);
+  --color-severe-border: var(--severe-border);
+  --color-moderate-text: var(--moderate-text);
+  --color-moderate-tint: var(--moderate-tint);
+  --color-moderate-border: var(--moderate-border);
+  --color-safe-text: var(--safe-text);
+  --color-safe-tint: var(--safe-tint);
+  --color-safe-border: var(--safe-border);
+  --color-unknown-text: var(--unknown-text);
+  --color-unknown-tint: var(--unknown-tint);
+  --color-unknown-border: var(--unknown-border);
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     sans-serif;
   --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
@@ -66,7 +124,12 @@ body {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #edeae2 25%, #f7f5f0 50%, #edeae2 75%);
+  background: linear-gradient(
+    90deg,
+    var(--surface-sunk) 25%,
+    var(--hairline) 50%,
+    var(--surface-sunk) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
 }
@@ -82,5 +145,25 @@ body {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  html,
+  body,
+  header,
+  footer,
+  main,
+  section,
+  div,
+  li {
+    background-color: var(--print-bg) !important;
+    color: var(--print-ink) !important;
+  }
+
+  button,
+  [role="button"] {
+    background-color: transparent !important;
+    color: var(--print-ink) !important;
   }
 }

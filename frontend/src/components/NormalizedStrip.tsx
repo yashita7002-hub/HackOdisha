@@ -34,11 +34,11 @@ export function NormalizedStrip({ medicines }: NormalizedStripProps) {
               className={clsx(
                 "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px]",
                 unknown
-                  ? "border-[#D6D1C7] bg-[#F1EFEA] text-[#575C63]"
-                  : "border-[#E3DFD7] bg-[#FFFFFF] text-[#575C63]"
+                  ? "border-unknown-border bg-unknown-tint text-unknown-text"
+                  : "border-hairline bg-surface-sunk text-ink-soft"
               )}
             >
-              <span className="font-medium text-[#181A1F]">{entry.input}</span>
+              <span className="font-medium text-ink">{entry.input}</span>
               <span aria-hidden="true">→</span>
               <span>{resolvedText}</span>
             </span>
@@ -47,7 +47,7 @@ export function NormalizedStrip({ medicines }: NormalizedStripProps) {
       </div>
 
       {hasUnknown && (
-        <p className="text-[13.5px] text-[#575C63]">
+        <p className="text-[13.5px] text-muted">
           We couldn&apos;t identify some medicines. Check the spelling or ask a pharmacist.
         </p>
       )}

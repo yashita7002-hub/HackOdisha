@@ -18,33 +18,33 @@ export interface SeverityStyle {
 export const SEVERITY_PALETTE: Record<Severity, SeverityStyle> = {
   severe: {
     label: "SEVERE",
-    text: "#B42318",
-    tint: "#FEF3F2",
-    border: "#FECDCA",
+    text: "var(--severe-text)",
+    tint: "var(--severe-tint)",
+    border: "var(--severe-border)",
   },
   moderate: {
     label: "MODERATE",
-    text: "#B54708",
-    tint: "#FFFAEB",
-    border: "#FEDF89",
+    text: "var(--moderate-text)",
+    tint: "var(--moderate-tint)",
+    border: "var(--moderate-border)",
   },
   minor: {
     label: "MINOR",
-    text: "#067647",
-    tint: "#ECFDF3",
-    border: "#ABEFC6",
+    text: "var(--safe-text)",
+    tint: "var(--safe-tint)",
+    border: "var(--safe-border)",
   },
   none: {
     label: "NONE",
-    text: "#067647",
-    tint: "#ECFDF3",
-    border: "#ABEFC6",
+    text: "var(--safe-text)",
+    tint: "var(--safe-tint)",
+    border: "var(--safe-border)",
   },
   unknown: {
     label: "UNKNOWN",
-    text: "#575C63",
-    tint: "#F1EFEA",
-    border: "#D6D1C7",
+    text: "var(--unknown-text)",
+    tint: "var(--unknown-tint)",
+    border: "var(--unknown-border)",
   },
 };
 

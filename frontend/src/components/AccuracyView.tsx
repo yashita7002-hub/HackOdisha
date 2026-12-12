@@ -108,38 +108,38 @@ export function AccuracyView() {
   return (
     <div className="space-y-12">
       <section aria-labelledby="accuracy-heading">
-        <p className="text-[12px] font-medium uppercase tracking-wider text-[#575C63]">
+        <p className="text-[12px] font-medium uppercase tracking-wider text-muted">
           Evaluation benchmark
         </p>
         <h1
           id="accuracy-heading"
-          className="mt-2 font-serif text-[32px] leading-[1.12] tracking-[-0.02em] text-[#181A1F] sm:text-[40px]"
+          className="mt-2 font-serif text-[32px] leading-[1.12] tracking-[-0.02em] text-ink sm:text-[40px]"
         >
           Consensus vs best single model
         </h1>
-        <p className="mt-3 text-[15px] leading-[1.6] text-[#575C63] sm:text-[16px]">
+        <p className="mt-3 text-[15px] leading-[1.6] text-ink-soft sm:text-[16px]">
           Comparing agreement across three open-weight models against each
           individual model on known drug-interaction pairs.
         </p>
 
-        <div className="mt-8 rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF] p-6 sm:p-8">
+        <div className="mt-8 rounded-[14px] border border-hairline bg-surface p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
-              <p className="text-[12px] font-medium uppercase tracking-wider text-[#575C63]">
+              <p className="text-[12px] font-medium uppercase tracking-wider text-muted">
                 Consensus accuracy
               </p>
-              <p className="mt-1 font-serif text-[52px] leading-none tracking-tight text-[#181A1F] sm:text-[64px]">
+              <p className="mt-1 font-serif text-[52px] leading-none tracking-tight text-accent sm:text-[64px]">
                 {consensusPct}%
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <p className="text-[14px] font-medium text-[#181A1F]">
+              <p className="text-[14px] font-medium text-ink">
                 {deltaPts >= 0
                   ? `+${deltaPts} percentage points vs best single model (${bestSinglePct}%)`
                   : `${deltaPts} percentage points vs best single model (${bestSinglePct}%)`}
               </p>
               {!isLoading && isFallback && (
-                <p className="mt-1 text-[12.5px] text-[#575C63]">
+                <p className="mt-1 text-[12.5px] text-muted">
                   Showing sample data (no /results.json found)
                 </p>
               )}
@@ -151,12 +151,12 @@ export function AccuracyView() {
       <section aria-labelledby="chart-heading" className="space-y-4">
         <h2
           id="chart-heading"
-          className="text-[12px] font-medium uppercase tracking-wider text-[#575C63]"
+          className="text-[12px] font-medium uppercase tracking-wider text-muted"
         >
           Accuracy comparison
         </h2>
 
-        <div className="rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF] p-5 sm:p-6">
+        <div className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
           <div className="space-y-4">
             {comparisonRows.map((row) => {
               const pct = toPercent(row.accuracy);
@@ -166,8 +166,8 @@ export function AccuracyView() {
                     <span
                       className={
                         row.isConsensus
-                          ? "font-semibold text-[#181A1F]"
-                          : "text-[#575C63]"
+                          ? "font-semibold text-ink"
+                          : "text-ink-soft"
                       }
                     >
                       {row.name}
@@ -175,21 +175,21 @@ export function AccuracyView() {
                     <span
                       className={
                         row.isConsensus
-                          ? "font-semibold tabular-nums text-[#181A1F]"
-                          : "tabular-nums text-[#575C63]"
+                          ? "font-semibold tabular-nums text-ink"
+                          : "tabular-nums text-ink-soft"
                       }
                     >
                       {pct}%
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE5]">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-sunk">
                     <div
                       className="h-full rounded-full transition-[width] duration-200 ease-out"
                       style={{
                         width: `${pct}%`,
                         backgroundColor: row.isConsensus
-                          ? "#181A1F"
-                          : "#8C9199",
+                          ? "var(--accent)"
+                          : "var(--hairline-strong)",
                       }}
                     />
                   </div>
@@ -203,15 +203,15 @@ export function AccuracyView() {
       <section aria-labelledby="table-heading" className="space-y-4">
         <h2
           id="table-heading"
-          className="text-[12px] font-medium uppercase tracking-wider text-[#575C63]"
+          className="text-[12px] font-medium uppercase tracking-wider text-muted"
         >
           Detailed breakdown
         </h2>
 
-        <div className="overflow-x-auto rounded-[14px] border border-[#E3DFD7] bg-[#FFFFFF]">
+        <div className="overflow-x-auto rounded-[14px] border border-hairline bg-surface">
           <table className="w-full border-collapse text-left text-[14px]">
             <thead>
-              <tr className="border-b border-[#E3DFD7] text-[12px] uppercase tracking-wider text-[#575C63]">
+              <tr className="border-b border-hairline text-[12px] uppercase tracking-wider text-muted">
                 <th className="px-4 py-3 font-medium sm:px-5">Method</th>
                 <th className="px-4 py-3 font-medium text-right sm:px-5">
                   Accuracy
@@ -224,28 +224,28 @@ export function AccuracyView() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3DFD7]">
+            <tbody className="divide-y divide-hairline">
               {comparisonRows.map((row) => (
                 <tr
                   key={row.name}
-                  className={row.isConsensus ? "bg-[#F7F5F0]/70" : undefined}
+                  className={row.isConsensus ? "bg-surface-sunk" : undefined}
                 >
                   <td
                     className={
                       row.isConsensus
-                        ? "px-4 py-3.5 font-semibold text-[#181A1F] sm:px-5"
-                        : "px-4 py-3.5 text-[#181A1F] sm:px-5"
+                        ? "px-4 py-3.5 font-semibold text-ink sm:px-5"
+                        : "px-4 py-3.5 text-ink sm:px-5"
                     }
                   >
                     {row.name}
                   </td>
-                  <td className="px-4 py-3.5 text-right tabular-nums text-[#181A1F] sm:px-5">
+                  <td className="px-4 py-3.5 text-right tabular-nums text-ink sm:px-5">
                     {formatMetric(row.accuracy)}
                   </td>
-                  <td className="px-4 py-3.5 text-right tabular-nums text-[#575C63] sm:px-5">
+                  <td className="px-4 py-3.5 text-right tabular-nums text-ink-soft sm:px-5">
                     {formatMetric(row.severeRecall)}
                   </td>
-                  <td className="px-4 py-3.5 text-right tabular-nums text-[#575C63] sm:px-5">
+                  <td className="px-4 py-3.5 text-right tabular-nums text-ink-soft sm:px-5">
                     {formatMetric(row.falseAlarmRate)}
                   </td>
                 </tr>
@@ -254,7 +254,7 @@ export function AccuracyView() {
           </table>
         </div>
 
-        <p className="text-[13.5px] leading-[1.6] text-[#575C63]">
+        <p className="text-[13.5px] leading-[1.6] text-muted">
           Evaluated on {results.totalCases} known interactions. Consensus is not
           the same as truth; models can agree and still be wrong.
         </p>
