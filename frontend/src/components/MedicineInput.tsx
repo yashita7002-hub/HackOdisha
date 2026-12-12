@@ -3,28 +3,32 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { X } from "lucide-react";
-import { MEDICINE_SUGGESTIONS } from "../suggestions";
+import { SUGGESTIONS } from "../suggestions";
 
 const MAX_MEDICINES = 6;
+const MAX_SUGGESTIONS = 8;
 const AUTOCOMPLETE_DEBOUNCE_MS = 250;
 
 interface MedicineInputProps {
   medicines: string[];
   onChange: (next: string[]) => void;
   disabled?: boolean;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 export function MedicineInput({
   medicines,
   onChange,
   disabled = false,
+  inputRef: externalInputRef,
 }: MedicineInputProps) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const internalInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = externalInputRef ?? internalInputRef;
   const inputId = useId();
   const listboxId = useId();
 
@@ -42,11 +46,21 @@ export function MedicineInput({
     const normalizedAdded = new Set(medicines.map((m) => m.toLowerCase()));
     const term = debouncedQuery.toLowerCase();
     if (!term) return [];
-    return MEDICINE_SUGGESTIONS.filter(
-      (item) =>
-        !normalizedAdded.has(item.toLowerCase()) &&
-        item.toLowerCase().includes(term)
-    ).slice(0, 6);
+
+    const startsWith: string[] = [];
+    const contains: string[] = [];
+
+    for (const item of SUGGESTIONS) {
+      const lower = item.toLowerCase();
+      if (normalizedAdded.has(lower)) continue;
+      if (lower.startsWith(term)) {
+        startsWith.push(item);
+      } else if (lower.includes(term)) {
+        contains.push(item);
+      }
+    }
+
+    return [...startsWith, ...contains].slice(0, MAX_SUGGESTIONS);
   }, [debouncedQuery, medicines]);
 
   const effectiveActiveIndex =
@@ -261,7 +275,7 @@ export function MedicineInput({
             id={listboxId}
             role="listbox"
             aria-label="Medicine suggestions"
-            className="absolute left-0 right-0 z-20 mt-1.5 max-h-60 overflow-y-auto rounded-[10px] border border-[#E8E6E1] bg-[#FFFFFF] py-1 shadow-sm"
+            className="absolute left-0 right-0 z-20 mt-1.5 max-h-60 overflow-y-auto rounded-[10px] border border-[#E8E6E1] bg-[#FFFFFF] py-1"
           >
             {filteredSuggestions.map((suggestion, index) => {
               const isActive = index === effectiveActiveIndex;
