@@ -48,7 +48,7 @@ FEATHERLESS_BASE_URL = "https://api.featherless.ai/v1"
 MODEL_TIMEOUT_SECONDS = 20
 MODEL_MAX_RETRIES = 1
 MODEL_TEMPERATURE = 0.0
-MODEL_MAX_TOKENS = 1024
+MODEL_MAX_TOKENS = 2048
 
 SELECTED_MODELS: tuple[str, ...] = (
     "Qwen/Qwen3-4B-Instruct-2507",
@@ -263,11 +263,37 @@ def build_batched_messages(
 
 
 def strip_markdown_fences(raw_text: str) -> str:
-    """Remove surrounding Markdown code fences (```json ... ```) if present."""
+    """Remove surrounding or embedded Markdown code fences (```json ... ```) if present."""
     stripped = raw_text.strip()
-    pattern = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```$", re.DOTALL | re.IGNORECASE)
-    match = pattern.match(stripped)
-    return match.group(1).strip() if match else stripped
+    exact_pattern = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```$", re.DOTALL | re.IGNORECASE)
+    match = exact_pattern.match(stripped)
+    if match:
+        return match.group(1).strip()
+
+    embedded_pattern = re.compile(r"```(?:json)?\s*\n?(.*?)\n?```", re.DOTALL | re.IGNORECASE)
+    embedded_match = embedded_pattern.search(stripped)
+    if embedded_match:
+        return embedded_match.group(1).strip()
+
+    return stripped
+
+
+def _extract_json_object(text: str) -> Any:
+    """Parse JSON directly, falling back to the outer {...} span if wrapped in prose."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        start = text.find("{")
+        end = text.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(text[start : end + 1])
+        raise
+
+
+def _canonical_pair_tokens(pair_key: str) -> frozenset[str]:
+    """Return an order- and case-insensitive pair token set for resilient key lookup."""
+    left, right = parse_pair_key(pair_key)
+    return frozenset(t.strip().lower() for t in (left, right) if t.strip())
 
 
 def make_unknown_pair_vote(pair_key: str, reason: str) -> dict[str, Any]:
@@ -304,7 +330,7 @@ def parse_batched_model_response(
     cleaned = strip_markdown_fences(text)
 
     try:
-        parsed = json.loads(cleaned)
+        parsed = _extract_json_object(cleaned)
     except json.JSONDecodeError:
         fallback = {
             pk: make_unknown_pair_vote(pk, "Model returned invalid JSON; treated as unknown.")
@@ -324,9 +350,19 @@ def parse_batched_model_response(
     # Support optional {"pairs": {...}} wrapper if a prompt module or model uses one
     container = parsed.get("pairs") if isinstance(parsed.get("pairs"), dict) else parsed
 
+    # Build canonical lookup so reversed/spaced/capitalized pair keys still match safely
+    canonical_lookup: dict[frozenset[str], dict[str, Any]] = {}
+    for raw_key, raw_val in container.items():
+        if isinstance(raw_key, str) and isinstance(raw_val, dict):
+            tokens = _canonical_pair_tokens(raw_key)
+            if len(tokens) == 2 and tokens not in canonical_lookup:
+                canonical_lookup[tokens] = raw_val
+
     per_pair: dict[str, dict[str, Any]] = {}
     for pair_key in expected_pair_keys:
         entry = container.get(pair_key)
+        if not isinstance(entry, dict):
+            entry = canonical_lookup.get(_canonical_pair_tokens(pair_key))
         if not isinstance(entry, dict):
             per_pair[pair_key] = make_unknown_pair_vote(
                 pair_key, "Model response omitted this pair; treated as unknown."
@@ -609,7 +645,14 @@ def consensus_node(state: State) -> dict[str, Any]:
             consensus_mod, "run_consensus", None
         )
         if callable(fn):
-            out = fn(state)
+            # Pass votes sorted deterministically by SELECTED_MODELS order
+            model_order = {model_id: idx for idx, model_id in enumerate(SELECTED_MODELS)}
+            ordered_votes = sorted(
+                list(state.get("votes") or []),
+                key=lambda rec: model_order.get(rec.get("model", ""), 999),
+            )
+            ordered_state = {**state, "votes": ordered_votes}
+            out = fn(ordered_state)
             if isinstance(out, dict) and "result" in out:
                 return out
             if isinstance(out, dict):

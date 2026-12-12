@@ -39,12 +39,18 @@ NO_EVIDENCE_SENTINEL = "no label evidence found"
 
 
 def _normalize_ws(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().lower()
+    cleaned = (
+        text.replace("\u201c", '"')
+        .replace("\u201d", '"')
+        .replace("\u2018", "'")
+        .replace("\u2019", "'")
+    )
+    return re.sub(r"\s+", " ", cleaned).strip().lower()
 
 
 def _is_quote_grounded(quote: str, evidence_text: str) -> bool:
     """Return True if `quote` is a non-empty verbatim substring of `evidence_text`."""
-    q = _normalize_ws(quote)
+    q = _normalize_ws(quote).strip('"\' ')
     ev = _normalize_ws(evidence_text)
     if not q or len(q) < 8 or not ev:
         return False
@@ -155,7 +161,8 @@ def _resolve_pair_consensus(
     )
 
     grounded_quote = ""
-    for e in candidates:
+    quote_search_order = list(candidates) + [e for e in pair_entries if e not in candidates]
+    for e in quote_search_order:
         q = str(e.get("evidenceQuote") or "").strip()
         if _is_quote_grounded(q, evidence_text):
             grounded_quote = q
@@ -197,6 +204,7 @@ def build_consensus(state: dict[str, Any]) -> dict[str, Any]:
                     pair_entry.get("reasoning") or "No reasoning returned by model."
                 )
             else:
+                pair_entries.append({"severity": "unknown"})
                 vote_sev = "unknown"
                 vote_reasoning = "Model did not return a vote for this pair."
 
