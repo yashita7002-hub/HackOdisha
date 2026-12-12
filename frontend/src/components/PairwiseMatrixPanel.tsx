@@ -1,4 +1,4 @@
-import { SEVERITY_PALETTE, formatMedicineName } from "../severity";
+import { formatMedicineName, getBadgeStyle } from "../severity";
 import type { PairwiseMatrix, PairwiseMatrixEntry } from "../types";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { EvidenceCoverageBadge } from "./EvidenceCoverageBadge";
@@ -118,7 +118,7 @@ export function PairwiseMatrixPanel({ matrix }: PairwiseMatrixPanelProps) {
                     );
                   }
 
-                  const palette = SEVERITY_PALETTE[entry.severity];
+                  const palette = getBadgeStyle(entry.severity, entry.status);
                   return (
                     <td
                       key={`${rowMed}-${colMed}`}
@@ -126,7 +126,10 @@ export function PairwiseMatrixPanel({ matrix }: PairwiseMatrixPanelProps) {
                       style={{ backgroundColor: palette.tint }}
                     >
                       <div className="flex flex-col items-center gap-1 text-center">
-                        <SeverityBadge severity={entry.severity} />
+                        <SeverityBadge
+                          severity={entry.severity}
+                          status={entry.status}
+                        />
                         <span className="text-[11px] capitalize text-ink-soft">
                           {entry.confidence} conf.
                         </span>
@@ -168,7 +171,10 @@ export function PairwiseMatrixPanel({ matrix }: PairwiseMatrixPanelProps) {
                   {formatMedicineName(entry.pair[1])}
                 </td>
                 <td className="px-3 py-3">
-                  <SeverityBadge severity={entry.severity} />
+                  <SeverityBadge
+                    severity={entry.severity}
+                    status={entry.status}
+                  />
                 </td>
                 <td className="px-3 py-3">
                   <ConfidenceBadge confidence={entry.confidence} />
@@ -195,9 +201,17 @@ export function PairwiseMatrixPanel({ matrix }: PairwiseMatrixPanelProps) {
       </div>
 
       <p className="text-[12.5px] leading-[1.5] text-muted">
-        Pairs marked <strong className="font-semibold text-unknown-text">UNKNOWN</strong>{" "}
-        indicate insufficient drug-label evidence or model failure and must not
-        be treated as safe.
+        Pairs marked{" "}
+        <strong className="font-semibold text-unknown-text">UNKNOWN</strong>{" "}
+        indicate partial evidence or conflicting signals (needs pharmacist
+        review);{" "}
+        <strong className="font-semibold text-moderate-text">NOT CHECKED</strong>{" "}
+        means retrieval or model verification failed;{" "}
+        <strong className="font-semibold text-safe-text">
+          NO DOCUMENTED INTERACTION
+        </strong>{" "}
+        means no interaction was documented in the sources checked (absence of
+        evidence is not evidence of absence).
       </p>
     </section>
   );

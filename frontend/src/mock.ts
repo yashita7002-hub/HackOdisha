@@ -168,31 +168,16 @@ export const mockResponse: CheckResponse = {
     },
     {
       pair: ["paracetamol", "aspirin"],
+      status: "INSUFFICIENT_OR_CONFLICTING",
       severity: "unknown",
       confidence: "low",
       needsReview: true,
       explanation:
-        "Insufficient label evidence was retrieved to confirm a standardized interaction profile for this specific pairing.",
+        "Insufficient label evidence was retrieved to confirm a standardized interaction profile for this specific pairing (needs pharmacist review).",
       advice:
         "Confirm appropriate dosing and overlap precautions with a pharmacist before taking them together.",
       evidenceQuote: "",
-      modelVotes: [
-        {
-          model: "model-a",
-          severity: "unknown",
-          reasoning: "No label evidence found.",
-        },
-        {
-          model: "model-b",
-          severity: "unknown",
-          reasoning: "No label evidence found.",
-        },
-        {
-          model: "model-c",
-          severity: "unknown",
-          reasoning: "No label evidence found.",
-        },
-      ],
+      modelVotes: [],
     },
   ],
 };

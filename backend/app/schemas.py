@@ -17,6 +17,12 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 Severity = Literal["none", "minor", "moderate", "severe", "unknown"]
+InteractionStatus = Literal[
+    "DOCUMENTED",
+    "NO_DOCUMENTED_INTERACTION",
+    "NOT_CHECKED",
+    "INSUFFICIENT_OR_CONFLICTING",
+]
 Confidence = Literal["high", "medium", "low"]
 EvidenceCoverageStatus = Literal["available", "partial", "unavailable"]
 AgreementStatus = Literal["unanimous", "majority", "disagreement", "insufficient"]
@@ -63,6 +69,17 @@ class ModelVote(BaseModel):
     model: str
     severity: Severity
     reasoning: str
+    available: bool = True
+    error: str | None = None
+
+
+class EvidenceCitation(BaseModel):
+    """Source attribution and verbatim snippet for a retrieved interaction."""
+
+    source: str
+    section: str
+    snippet: str
+    verified: bool = True
 
 
 class EvidenceCoverage(BaseModel):
@@ -73,6 +90,11 @@ class EvidenceCoverage(BaseModel):
     totalDrugsInPair: int = 2
     summary: str
     note: str
+    sectionsSearched: list[str] = Field(default_factory=list)
+    termsSearched: list[str] = Field(default_factory=list)
+    matchedTerms: list[str] = Field(default_factory=list)
+    unmatchedTerms: list[str] = Field(default_factory=list)
+    retrievalFailedDrugs: list[str] = Field(default_factory=list)
 
 
 class EvidenceCoverageSummary(BaseModel):
@@ -90,6 +112,7 @@ class Interaction(BaseModel):
     """Consolidated interaction assessment for one medicine pair."""
 
     pair: tuple[str, str]
+    status: InteractionStatus = "INSUFFICIENT_OR_CONFLICTING"
     severity: Severity
     confidence: Confidence
     needsReview: bool
@@ -97,6 +120,9 @@ class Interaction(BaseModel):
     advice: str
     evidenceQuote: str
     modelVotes: list[ModelVote]
+    citations: list[EvidenceCitation] = Field(default_factory=list)
+    respondingModels: int = 0
+    unavailableModels: int = 0
     evidenceCoverage: EvidenceCoverage | None = None
 
 
@@ -113,6 +139,7 @@ class PairwiseMatrixEntry(BaseModel):
     """Feature 3: Single canonical medicine pair entry in the pairwise matrix."""
 
     pair: tuple[str, str]
+    status: InteractionStatus = "INSUFFICIENT_OR_CONFLICTING"
     severity: Severity
     confidence: Confidence
     needsReview: bool
@@ -132,6 +159,7 @@ class ExplainabilityItem(BaseModel):
     """Feature 4: Structured explainability payload for one medicine pair."""
 
     pair: tuple[str, str]
+    status: InteractionStatus = "INSUFFICIENT_OR_CONFLICTING"
     consensusSeverity: Severity
     confidence: Confidence
     needsReview: bool
@@ -142,6 +170,9 @@ class ExplainabilityItem(BaseModel):
     evidenceQuoteVerified: bool
     supportingEvidencePreview: str
     modelVotes: list[ModelVote]
+    citations: list[EvidenceCitation] = Field(default_factory=list)
+    respondingModels: int = 0
+    unavailableModels: int = 0
     disclaimer: str
 
 

@@ -3,11 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { checkInteractions } from "../api";
 import { mockResponse } from "../mock";
-import { sortInteractionsBySeverity } from "../severity";
-import type { CheckResponse, ExplainabilityItem, Severity } from "../types";
+import { getInteractionStatus, sortInteractionsBySeverity } from "../severity";
+import type {
+  CheckResponse,
+  ExplainabilityItem,
+  Interaction,
+  Severity,
+} from "../types";
 import { Disclaimer } from "./Disclaimer";
 import { DuplicateIngredientsBanner } from "./DuplicateIngredientsBanner";
 import { EvidenceCoverageSummaryCard } from "./EvidenceCoverageBadge";
@@ -34,14 +39,6 @@ function canonicalPairKey(pair: [string, string]): string {
   return `${a}||${b}`;
 }
 
-const SUMMARY_SEVERITIES: Severity[] = [
-  "severe",
-  "moderate",
-  "minor",
-  "none",
-  "unknown",
-];
-
 function normalizeForComparison(list: string[]): string {
   return [...list]
     .map((item) => item.trim().toLowerCase())
@@ -64,18 +61,108 @@ function buildSummaryLine(response: CheckResponse): string {
   const medLabel = `${medCount} ${medCount === 1 ? "medicine" : "medicines"}`;
   const pairLabel = `${pairCount} ${pairCount === 1 ? "pair" : "pairs"} checked`;
 
-  const counts: Partial<Record<Severity, number>> = {};
+  const sevCounts: Partial<Record<Severity, number>> = {};
+  let needsReviewUnknownCount = 0;
+  let notCheckedCount = 0;
+  let noDocCount = 0;
+
   for (const interaction of response.interactions) {
-    counts[interaction.severity] = (counts[interaction.severity] ?? 0) + 1;
+    const status = getInteractionStatus(interaction);
+    if (status === "NOT_CHECKED") {
+      notCheckedCount += 1;
+    } else if (status === "NO_DOCUMENTED_INTERACTION") {
+      noDocCount += 1;
+    } else if (status === "INSUFFICIENT_OR_CONFLICTING") {
+      needsReviewUnknownCount += 1;
+    } else {
+      sevCounts[interaction.severity] =
+        (sevCounts[interaction.severity] ?? 0) + 1;
+    }
   }
 
-  const breakdown = SUMMARY_SEVERITIES.filter((sev) => (counts[sev] ?? 0) > 0)
-    .map((sev) => `${counts[sev]} ${sev}`)
-    .join(", ");
+  const parts: string[] = [];
+  for (const sev of ["severe", "moderate", "minor"] as Severity[]) {
+    const c = sevCounts[sev] ?? 0;
+    if (c > 0) parts.push(`${c} ${sev}`);
+  }
+  if (needsReviewUnknownCount > 0) {
+    parts.push(`${needsReviewUnknownCount} needs review`);
+  }
+  if (notCheckedCount > 0) {
+    parts.push(`${notCheckedCount} not checked`);
+  }
+  if (noDocCount > 0) {
+    parts.push(`${noDocCount} no documented interaction in sources checked`);
+  }
 
-  return breakdown
-    ? `${medLabel} · ${pairLabel} · ${breakdown}`
+  return parts.length > 0
+    ? `${medLabel} · ${pairLabel} · ${parts.join(" · ")}`
     : `${medLabel} · ${pairLabel}`;
+}
+
+function CollapsibleInteractionGroup({
+  title,
+  subtitle,
+  interactions,
+  checkCount,
+  explainabilityByPair,
+  tone = "neutral",
+}: {
+  title: string;
+  subtitle: string;
+  interactions: Interaction[];
+  checkCount: number;
+  explainabilityByPair: Map<string, ExplainabilityItem>;
+  tone?: "neutral" | "warning";
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  if (interactions.length === 0) return null;
+
+  return (
+    <div
+      className={clsx(
+        "rounded-[14px] border bg-surface",
+        tone === "warning" ? "border-moderate-border" : "border-hairline"
+      )}
+    >
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors duration-150 hover:bg-surface-sunk/60 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+      >
+        <div>
+          <p className="text-[15px] font-medium text-ink">
+            {title} ({interactions.length})
+          </p>
+          <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>
+        </div>
+        <ChevronDown
+          className={clsx(
+            "h-4 w-4 shrink-0 text-muted transition-transform duration-200",
+            isOpen && "rotate-180"
+          )}
+          aria-hidden="true"
+        />
+      </button>
+
+      {isOpen && (
+        <ul className="space-y-4 border-t border-hairline p-4 sm:p-5">
+          {interactions.map((interaction, idx) => (
+            <InteractionCard
+              key={`${checkCount}-${interaction.pair[0]}-${interaction.pair[1]}-${idx}`}
+              interaction={interaction}
+              index={idx}
+              explainability={explainabilityByPair.get(
+                canonicalPairKey(interaction.pair)
+              )}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export function MediCheckClient() {
@@ -247,6 +334,31 @@ export function MediCheckClient() {
     return sortInteractionsBySeverity(effectiveResponse.interactions);
   }, [effectiveResponse]);
 
+  const {
+    primaryInteractions,
+    notCheckedInteractions,
+    noDocumentedInteractions,
+  } = useMemo(() => {
+    const primary: Interaction[] = [];
+    const notChecked: Interaction[] = [];
+    const noDoc: Interaction[] = [];
+    for (const item of sortedInteractions) {
+      const st = getInteractionStatus(item);
+      if (st === "NOT_CHECKED") {
+        notChecked.push(item);
+      } else if (st === "NO_DOCUMENTED_INTERACTION") {
+        noDoc.push(item);
+      } else {
+        primary.push(item);
+      }
+    }
+    return {
+      primaryInteractions: primary,
+      notCheckedInteractions: notChecked,
+      noDocumentedInteractions: noDoc,
+    };
+  }, [sortedInteractions]);
+
   const anyNeedsReview = useMemo(
     () => sortedInteractions.some((item) => item.needsReview),
     [sortedInteractions]
@@ -306,7 +418,7 @@ export function MediCheckClient() {
     <div className="flex min-h-screen flex-col bg-bg">
       <Header activePath="/" />
 
-      <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-10 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-[720px] flex-1 px-4 pt-10 pb-24 sm:px-6 sm:py-12">
         <section ref={inputSectionRef} aria-labelledby="hero-heading">
           <h1
             id="hero-heading"
@@ -517,18 +629,39 @@ export function MediCheckClient() {
                   (sortedInteractions.length === 0 ? (
                     <NoInteractionsPanel />
                   ) : (
-                    <ul key={checkCount} className="space-y-4">
-                      {sortedInteractions.map((interaction, idx) => (
-                        <InteractionCard
-                          key={`${checkCount}-${interaction.pair[0]}-${interaction.pair[1]}-${idx}`}
-                          interaction={interaction}
-                          index={idx}
-                          explainability={explainabilityByPair.get(
-                            canonicalPairKey(interaction.pair)
-                          )}
-                        />
-                      ))}
-                    </ul>
+                    <div key={checkCount} className="space-y-4">
+                      {primaryInteractions.length > 0 && (
+                        <ul className="space-y-4">
+                          {primaryInteractions.map((interaction, idx) => (
+                            <InteractionCard
+                              key={`${checkCount}-${interaction.pair[0]}-${interaction.pair[1]}-${idx}`}
+                              interaction={interaction}
+                              index={idx}
+                              explainability={explainabilityByPair.get(
+                                canonicalPairKey(interaction.pair)
+                              )}
+                            />
+                          ))}
+                        </ul>
+                      )}
+
+                      <CollapsibleInteractionGroup
+                        title="Not checked"
+                        subtitle="We couldn't check these pairs due to a label retrieval or model failure."
+                        interactions={notCheckedInteractions}
+                        checkCount={checkCount}
+                        explainabilityByPair={explainabilityByPair}
+                        tone="warning"
+                      />
+
+                      <CollapsibleInteractionGroup
+                        title="No documented interaction in sources checked"
+                        subtitle="No interaction documented in the sources checked. This is not proof of safety."
+                        interactions={noDocumentedInteractions}
+                        checkCount={checkCount}
+                        explainabilityByPair={explainabilityByPair}
+                      />
+                    </div>
                   ))}
 
                 {activeTab === "matrix" && effectiveResponse.pairwiseMatrix && (

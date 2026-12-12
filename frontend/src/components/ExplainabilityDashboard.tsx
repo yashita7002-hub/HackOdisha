@@ -152,7 +152,10 @@ export function ExplainabilityDashboard({
                   <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-muted">
                     Consensus
                   </p>
-                  <SeverityBadge severity={item.consensusSeverity} />
+                  <SeverityBadge
+                    severity={item.consensusSeverity}
+                    status={item.status}
+                  />
                 </div>
               </div>
 
@@ -166,42 +169,60 @@ export function ExplainabilityDashboard({
               )}
 
               {/* Individual model votes */}
-              <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Individual model votes &amp; reasoning
-                </p>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  {item.modelVotes.map((vote, vIdx) => {
-                    const shortName =
-                      vote.model.split("/").pop() || vote.model;
-                    const differs = vote.severity !== item.consensusSeverity;
-                    return (
-                      <div
-                        key={`${vote.model}-${vIdx}`}
-                        className={clsx(
-                          "rounded-[10px] border bg-surface-sunk p-3 space-y-2",
-                          differs
-                            ? "border-dashed border-moderate-border"
-                            : "border-hairline"
-                        )}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <span
-                            title={vote.model}
-                            className="truncate font-mono text-[11.5px] text-muted"
-                          >
-                            {shortName}
-                          </span>
-                          <SeverityBadge severity={vote.severity} />
+              {item.modelVotes.length > 0 && (
+                <div>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    Individual model votes &amp; reasoning
+                    {item.unavailableModels
+                      ? ` (${item.unavailableModels} unavailable)`
+                      : ""}
+                  </p>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    {item.modelVotes.map((vote, vIdx) => {
+                      const shortName =
+                        vote.model.split("/").pop() || vote.model;
+                      const isUnavailable = vote.available === false;
+                      const differs =
+                        !isUnavailable &&
+                        vote.severity !== item.consensusSeverity;
+                      return (
+                        <div
+                          key={`${vote.model}-${vIdx}`}
+                          className={clsx(
+                            "rounded-[10px] border bg-surface-sunk p-3 space-y-2",
+                            isUnavailable
+                              ? "border-dashed border-unknown-border opacity-80"
+                              : differs
+                                ? "border-dashed border-moderate-border"
+                                : "border-hairline"
+                          )}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span
+                              title={vote.model}
+                              className="truncate font-mono text-[11.5px] text-muted"
+                            >
+                              {shortName}
+                            </span>
+                            {isUnavailable ? (
+                              <span className="inline-flex items-center rounded-full border border-unknown-border bg-unknown-tint px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-unknown-text">
+                                UNAVAILABLE
+                              </span>
+                            ) : (
+                              <SeverityBadge severity={vote.severity} />
+                            )}
+                          </div>
+                          <p className="text-[13px] leading-[1.5] text-ink-soft">
+                            {isUnavailable
+                              ? vote.error || vote.reasoning || "Model unavailable."
+                              : vote.reasoning}
+                          </p>
                         </div>
-                        <p className="text-[13px] leading-[1.5] text-ink-soft">
-                          {vote.reasoning}
-                        </p>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Quote verification & supporting FDA evidence */}
               <div className="rounded-[10px] border border-hairline bg-surface-sunk/60 p-3.5 space-y-2.5">

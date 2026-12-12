@@ -1,5 +1,11 @@
 export type Severity = "none" | "minor" | "moderate" | "severe" | "unknown";
 
+export type InteractionStatus =
+  | "DOCUMENTED"
+  | "NO_DOCUMENTED_INTERACTION"
+  | "NOT_CHECKED"
+  | "INSUFFICIENT_OR_CONFLICTING";
+
 export type Confidence = "high" | "medium" | "low";
 
 export type EvidenceCoverageStatus = "available" | "partial" | "unavailable";
@@ -13,12 +19,23 @@ export type AgreementStatus =
 export interface MedicineEntry {
   input: string;
   generic: string | string[];
+  synonyms?: string[];
+  classes?: string[];
 }
 
 export interface ModelVote {
   model: string;
   severity: Severity;
   reasoning: string;
+  available?: boolean;
+  error?: string | null;
+}
+
+export interface EvidenceCitation {
+  source: string;
+  section: string;
+  snippet: string;
+  verified: boolean;
 }
 
 export interface EvidenceCoverage {
@@ -27,6 +44,11 @@ export interface EvidenceCoverage {
   totalDrugsInPair: number;
   summary: string;
   note: string;
+  sectionsSearched?: string[];
+  termsSearched?: string[];
+  matchedTerms?: string[];
+  unmatchedTerms?: string[];
+  retrievalFailedDrugs?: string[];
 }
 
 export interface EvidenceCoverageSummary {
@@ -40,6 +62,7 @@ export interface EvidenceCoverageSummary {
 
 export interface Interaction {
   pair: [string, string];
+  status?: InteractionStatus;
   severity: Severity;
   confidence: Confidence;
   needsReview: boolean;
@@ -47,6 +70,9 @@ export interface Interaction {
   advice: string;
   evidenceQuote: string;
   modelVotes: ModelVote[];
+  citations?: EvidenceCitation[];
+  respondingModels?: number;
+  unavailableModels?: number;
   evidenceCoverage?: EvidenceCoverage | null;
 }
 
@@ -59,6 +85,7 @@ export interface DuplicateIngredientWarning {
 
 export interface PairwiseMatrixEntry {
   pair: [string, string];
+  status?: InteractionStatus;
   severity: Severity;
   confidence: Confidence;
   needsReview: boolean;
@@ -74,6 +101,7 @@ export interface PairwiseMatrix {
 
 export interface ExplainabilityItem {
   pair: [string, string];
+  status?: InteractionStatus;
   consensusSeverity: Severity;
   confidence: Confidence;
   needsReview: boolean;
@@ -84,6 +112,9 @@ export interface ExplainabilityItem {
   evidenceQuoteVerified: boolean;
   supportingEvidencePreview: string;
   modelVotes: ModelVote[];
+  citations?: EvidenceCitation[];
+  respondingModels?: number;
+  unavailableModels?: number;
   disclaimer: string;
 }
 

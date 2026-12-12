@@ -1,12 +1,13 @@
-import { SEVERITY_PALETTE } from "../severity";
-import type { Severity } from "../types";
+import { getBadgeStyle } from "../severity";
+import type { InteractionStatus, Severity } from "../types";
 
 interface SeverityBadgeProps {
   severity: Severity;
+  status?: InteractionStatus;
 }
 
-export function SeverityBadge({ severity }: SeverityBadgeProps) {
-  const palette = SEVERITY_PALETTE[severity];
+export function SeverityBadge({ severity, status }: SeverityBadgeProps) {
+  const palette = getBadgeStyle(severity, status);
 
   return (
     <span
