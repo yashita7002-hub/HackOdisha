@@ -7,12 +7,16 @@ import { Loader2 } from "lucide-react";
 import { checkInteractions } from "../api";
 import { mockResponse } from "../mock";
 import { sortInteractionsBySeverity } from "../severity";
-import type { CheckResponse, Severity } from "../types";
+import type { CheckResponse, ExplainabilityItem, Severity } from "../types";
 import { Disclaimer } from "./Disclaimer";
+import { DuplicateIngredientsBanner } from "./DuplicateIngredientsBanner";
+import { EvidenceCoverageSummaryCard } from "./EvidenceCoverageBadge";
+import { ExplainabilityDashboard } from "./ExplainabilityDashboard";
 import { Header } from "./Header";
 import { InteractionCard } from "./InteractionCard";
 import { MedicineInput } from "./MedicineInput";
 import { NormalizedStrip } from "./NormalizedStrip";
+import { PairwiseMatrixPanel } from "./PairwiseMatrixPanel";
 import { ReviewBanner } from "./ReviewBanner";
 import {
   EmptyStatePanel,
@@ -23,6 +27,12 @@ import {
 
 type ViewState = "empty" | "loading" | "error" | "results";
 type ForcedState = "loading" | "error" | "empty" | "nointeractions" | null;
+type ResultsTab = "cards" | "matrix" | "explainability";
+
+function canonicalPairKey(pair: [string, string]): string {
+  const [a, b] = [pair[0].trim().toLowerCase(), pair[1].trim().toLowerCase()].sort();
+  return `${a}||${b}`;
+}
 
 const SUMMARY_SEVERITIES: Severity[] = [
   "severe",
@@ -91,6 +101,7 @@ export function MediCheckClient() {
   const [inputResetKey, setInputResetKey] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSlowLoading, setIsSlowLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<ResultsTab>("cards");
 
   const requestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -155,6 +166,7 @@ export function MediCheckClient() {
       }
       setResponse(data);
       setLastCheckedMedicines(snapshot);
+      setActiveTab("cards");
       setCheckCount((prev) => prev + 1);
       setViewState("results");
     } catch (err) {
@@ -186,6 +198,7 @@ export function MediCheckClient() {
     setResponse(null);
     setErrorMessage("");
     setIsSlowLoading(false);
+    setActiveTab("cards");
     setViewState("empty");
     setInputResetKey((prev) => prev + 1);
 
@@ -238,6 +251,46 @@ export function MediCheckClient() {
     () => sortedInteractions.some((item) => item.needsReview),
     [sortedInteractions]
   );
+
+  const duplicateWarnings = useMemo(
+    () => effectiveResponse?.duplicateIngredients ?? [],
+    [effectiveResponse]
+  );
+
+  const explainabilityByPair = useMemo(() => {
+    const map = new Map<string, ExplainabilityItem>();
+    for (const item of effectiveResponse?.explainability ?? []) {
+      map.set(canonicalPairKey(item.pair), item);
+    }
+    return map;
+  }, [effectiveResponse]);
+
+  const sortedExplainability = useMemo(() => {
+    if (!effectiveResponse?.explainability?.length) return [];
+    const ordered: ExplainabilityItem[] = [];
+    const seen = new Set<string>();
+    for (const interaction of sortedInteractions) {
+      const key = canonicalPairKey(interaction.pair);
+      const match = explainabilityByPair.get(key);
+      if (match && !seen.has(key)) {
+        seen.add(key);
+        ordered.push(match);
+      }
+    }
+    for (const item of effectiveResponse.explainability) {
+      const key = canonicalPairKey(item.pair);
+      if (!seen.has(key)) {
+        seen.add(key);
+        ordered.push(item);
+      }
+    }
+    return ordered;
+  }, [effectiveResponse, sortedInteractions, explainabilityByPair]);
+
+  const hasMatrix =
+    Boolean(effectiveResponse?.pairwiseMatrix) &&
+    (effectiveResponse?.pairwiseMatrix?.pairs.length ?? 0) > 0;
+  const hasExplainability = sortedExplainability.length > 0;
 
   const hasResults = effectiveResponse !== null;
   const isStale =
@@ -392,20 +445,100 @@ export function MediCheckClient() {
                   {buildSummaryLine(effectiveResponse)}
                 </p>
 
+                {duplicateWarnings.length > 0 && (
+                  <DuplicateIngredientsBanner warnings={duplicateWarnings} />
+                )}
+
                 {anyNeedsReview && <ReviewBanner />}
 
-                {sortedInteractions.length === 0 ? (
-                  <NoInteractionsPanel />
-                ) : (
-                  <ul key={checkCount} className="space-y-4">
-                    {sortedInteractions.map((interaction, idx) => (
-                      <InteractionCard
-                        key={`${checkCount}-${interaction.pair[0]}-${interaction.pair[1]}-${idx}`}
-                        interaction={interaction}
-                        index={idx}
-                      />
-                    ))}
-                  </ul>
+                {effectiveResponse.evidenceCoverageSummary && (
+                  <EvidenceCoverageSummaryCard
+                    summary={effectiveResponse.evidenceCoverageSummary}
+                  />
+                )}
+
+                {(hasMatrix || hasExplainability) && (
+                  <div
+                    role="tablist"
+                    aria-label="Result views"
+                    className="flex flex-wrap gap-1.5 rounded-[12px] border border-hairline bg-surface-sunk p-1"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "cards"}
+                      onClick={() => setActiveTab("cards")}
+                      className={clsx(
+                        "min-h-[40px] flex-1 rounded-[9px] px-3 py-1.5 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2",
+                        activeTab === "cards"
+                          ? "bg-surface text-ink shadow-xs"
+                          : "text-muted hover:text-ink"
+                      )}
+                    >
+                      Interactions ({sortedInteractions.length})
+                    </button>
+                    {hasMatrix && (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === "matrix"}
+                        onClick={() => setActiveTab("matrix")}
+                        className={clsx(
+                          "min-h-[40px] flex-1 rounded-[9px] px-3 py-1.5 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2",
+                          activeTab === "matrix"
+                            ? "bg-surface text-ink shadow-xs"
+                            : "text-muted hover:text-ink"
+                        )}
+                      >
+                        Pairwise matrix (
+                        {effectiveResponse.pairwiseMatrix?.totalPairs ?? 0})
+                      </button>
+                    )}
+                    {hasExplainability && (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === "explainability"}
+                        onClick={() => setActiveTab("explainability")}
+                        className={clsx(
+                          "min-h-[40px] flex-1 rounded-[9px] px-3 py-1.5 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2",
+                          activeTab === "explainability"
+                            ? "bg-surface text-ink shadow-xs"
+                            : "text-muted hover:text-ink"
+                        )}
+                      >
+                        Explainability
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === "cards" &&
+                  (sortedInteractions.length === 0 ? (
+                    <NoInteractionsPanel />
+                  ) : (
+                    <ul key={checkCount} className="space-y-4">
+                      {sortedInteractions.map((interaction, idx) => (
+                        <InteractionCard
+                          key={`${checkCount}-${interaction.pair[0]}-${interaction.pair[1]}-${idx}`}
+                          interaction={interaction}
+                          index={idx}
+                          explainability={explainabilityByPair.get(
+                            canonicalPairKey(interaction.pair)
+                          )}
+                        />
+                      ))}
+                    </ul>
+                  ))}
+
+                {activeTab === "matrix" && effectiveResponse.pairwiseMatrix && (
+                  <PairwiseMatrixPanel
+                    matrix={effectiveResponse.pairwiseMatrix}
+                  />
+                )}
+
+                {activeTab === "explainability" && (
+                  <ExplainabilityDashboard items={sortedExplainability} />
                 )}
               </div>
             </div>

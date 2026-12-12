@@ -38,6 +38,15 @@ from langchain_core.runnables import RunnableLambda
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 
+from app.duplicates import detect_duplicate_ingredients
+from app.insights import (
+    assess_evidence_coverage,
+    build_explainability_items,
+    build_pairwise_matrix,
+    canonical_pair,
+    summarize_evidence_coverage,
+)
+from app.monitoring import PerformanceMonitor
 from app.schemas import CheckResponse, Interaction, MAX_MEDICINES, ModelVote, Severity
 
 # Load backend/.env once at module import without printing or exposing values.
@@ -55,6 +64,9 @@ SELECTED_MODELS: tuple[str, ...] = (
     "microsoft/Phi-3.5-mini-instruct",
     "google/gemma-4-E4B-it",
 )
+
+# Shared privacy-safe operational monitor (decoupled from clinical logic)
+performance_monitor = PerformanceMonitor(known_models=SELECTED_MODELS)
 
 VALID_SEVERITIES: set[str] = {"none", "minor", "moderate", "severe", "unknown"}
 PAIR_KEY_SEPARATOR = "||"
@@ -114,17 +126,31 @@ def sanitize_error_message(error: Exception) -> str:
     return raw[:240]
 
 
-def classify_error(error: Exception) -> str:
-    """Classify API/runtime errors into safe, actionable reason labels."""
+def classify_error_code(error: Exception) -> str:
+    """Return a structured, privacy-safe error category for performance monitoring."""
     name = type(error).__name__.lower()
     text = str(error).lower()
     if "timeout" in name or "timed out" in text:
-        return "Model request timed out after 20s."
+        return "timeout"
     if "ratelimit" in name or "429" in text or "at capacity" in text:
-        return "Model temporarily rate-limited or at capacity (HTTP 429)."
+        return "rate_limit_429"
     if "permissiondenied" in name or "403" in text or "gated" in text:
-        return "Model access denied (HTTP 403)."
+        return "permission_403"
     if "authentication" in name or "401" in text or "api_key" in text:
+        return "auth_error"
+    return "api_error"
+
+
+def classify_error(error: Exception) -> str:
+    """Classify API/runtime errors into safe, actionable reason labels."""
+    code = classify_error_code(error)
+    if code == "timeout":
+        return "Model request timed out after 20s."
+    if code == "rate_limit_429":
+        return "Model temporarily rate-limited or at capacity (HTTP 429)."
+    if code == "permission_403":
+        return "Model access denied (HTTP 403)."
+    if code == "auth_error":
         return "Featherless authentication or API key configuration error."
     return f"Model request failed ({type(error).__name__})."
 
@@ -527,15 +553,20 @@ def _prepare_model_inputs(
 def make_model_node(
     model_id: str,
     llm_factory: Callable[[str], Any] = build_featherless_client,
+    monitor: PerformanceMonitor | None = None,
 ) -> RunnableLambda:
     """
     Create a LangGraph model node supporting both sync (threadpool parallel) and
     async (asyncio parallel) batched calls to Featherless AI.
     """
+    active_monitor = monitor if monitor is not None else performance_monitor
 
     def _run_sync(state: State) -> dict[str, Any]:
         pairs_with_evidence, base_votes, language = _prepare_model_inputs(state)
         if not pairs_with_evidence:
+            active_monitor.record_model_call(
+                model_id=model_id, status="skipped_no_evidence", latency_s=0.0
+            )
             record = _build_model_vote_record(
                 model_id=model_id,
                 pair_votes=base_votes,
@@ -555,18 +586,29 @@ def make_model_node(
             parsed_votes, parsed_ok, parse_err = parse_batched_model_response(
                 getattr(response, "content", response), pair_keys
             )
+            status = "ok" if parsed_ok else "invalid_json"
+            active_monitor.record_model_call(
+                model_id=model_id, status=status, latency_s=latency_s
+            )
             merged_votes = {**base_votes, **parsed_votes}
             record = _build_model_vote_record(
                 model_id=model_id,
                 pair_votes=merged_votes,
                 latency_s=latency_s,
-                status="ok" if parsed_ok else "invalid_json",
+                status=status,
                 error=parse_err,
             )
             return {"votes": [record]}
         except Exception as exc:
             latency_s = time.perf_counter() - t0
+            err_code = classify_error_code(exc)
             reason = classify_error(exc)
+            active_monitor.record_model_call(
+                model_id=model_id,
+                status="error",
+                latency_s=latency_s,
+                error_code=err_code,
+            )
             failed_votes = {
                 pk: make_unknown_pair_vote(pk, reason) for pk in pair_keys
             }
@@ -583,6 +625,9 @@ def make_model_node(
     async def _run_async(state: State) -> dict[str, Any]:
         pairs_with_evidence, base_votes, language = _prepare_model_inputs(state)
         if not pairs_with_evidence:
+            active_monitor.record_model_call(
+                model_id=model_id, status="skipped_no_evidence", latency_s=0.0
+            )
             record = _build_model_vote_record(
                 model_id=model_id,
                 pair_votes=base_votes,
@@ -602,18 +647,29 @@ def make_model_node(
             parsed_votes, parsed_ok, parse_err = parse_batched_model_response(
                 getattr(response, "content", response), pair_keys
             )
+            status = "ok" if parsed_ok else "invalid_json"
+            active_monitor.record_model_call(
+                model_id=model_id, status=status, latency_s=latency_s
+            )
             merged_votes = {**base_votes, **parsed_votes}
             record = _build_model_vote_record(
                 model_id=model_id,
                 pair_votes=merged_votes,
                 latency_s=latency_s,
-                status="ok" if parsed_ok else "invalid_json",
+                status=status,
                 error=parse_err,
             )
             return {"votes": [record]}
         except Exception as exc:
             latency_s = time.perf_counter() - t0
+            err_code = classify_error_code(exc)
             reason = classify_error(exc)
+            active_monitor.record_model_call(
+                model_id=model_id,
+                status="error",
+                latency_s=latency_s,
+                error_code=err_code,
+            )
             failed_votes = {
                 pk: make_unknown_pair_vote(pk, reason) for pk in pair_keys
             }
@@ -628,6 +684,98 @@ def make_model_node(
             return {"votes": [record]}
 
     return RunnableLambda(func=_run_sync, afunc=_run_async)
+
+
+def _enrich_response_with_stage5_features(
+    base_result: dict[str, Any],
+    state: State,
+    monitor: PerformanceMonitor,
+) -> dict[str, Any]:
+    """
+    Attach Stage 5 additive fields (duplicate ingredients, evidence coverage,
+    pairwise matrix, explainability dashboard data) and record privacy-safe
+    agreement telemetry without altering Member 4's consensus severities.
+    """
+    validated = CheckResponse.model_validate(base_result)
+    normalized_medicines = list(state.get("normalized_medicines") or validated.medicines)
+    generics = list(state.get("generics") or [])
+    evidence_map: dict[str, str] = state.get("evidence") or {}
+
+    evidence_by_pair: dict[tuple[str, str], str] = {}
+    for pair_key, ev_text in evidence_map.items():
+        left, right = parse_pair_key(pair_key)
+        if left and right:
+            evidence_by_pair[canonical_pair(left, right)] = ev_text
+
+    # Feature 1: Duplicate active ingredient detection (from verified normalization only)
+    duplicate_warnings = detect_duplicate_ingredients(normalized_medicines)
+
+    # Feature 2: Per-pair & overall evidence coverage indicators
+    coverage_by_pair: dict[tuple[str, str], Any] = {}
+    enriched_interactions: list[Interaction] = []
+    for inter in validated.interactions:
+        pair_tuple = canonical_pair(inter.pair[0], inter.pair[1])
+        ev_text = evidence_by_pair.get(pair_tuple, "")
+        cov = assess_evidence_coverage(pair_tuple[0], pair_tuple[1], ev_text)
+        coverage_by_pair[pair_tuple] = cov
+        enriched_interactions.append(inter.model_copy(update={"evidenceCoverage": cov}))
+
+    # Ensure every pair in evidence_map also has a coverage entry
+    for pair_tuple, ev_text in evidence_by_pair.items():
+        if pair_tuple not in coverage_by_pair:
+            coverage_by_pair[pair_tuple] = assess_evidence_coverage(
+                pair_tuple[0], pair_tuple[1], ev_text
+            )
+
+    coverage_summary = summarize_evidence_coverage(list(coverage_by_pair.values()))
+
+    # Feature 3: Complete canonical pairwise interaction matrix (n*(n-1)/2)
+    pairwise_matrix = build_pairwise_matrix(
+        generics=generics,
+        interactions=enriched_interactions,
+        evidence_map=evidence_map,
+        coverage_by_pair=coverage_by_pair,
+    )
+
+    # Feature 4: Explainability dashboard records
+    explainability_items = build_explainability_items(
+        interactions=enriched_interactions,
+        evidence_by_pair=evidence_by_pair,
+        coverage_by_pair=coverage_by_pair,
+    )
+
+    # Feature 5: Privacy-safe agreement telemetry (no medicine names recorded)
+    for item in explainability_items:
+        monitor.record_pair_agreement(
+            agreement_status=item.agreementStatus,
+            has_evidence=(item.evidenceCoverage.status != "unavailable"),
+        )
+
+    enriched = CheckResponse(
+        medicines=validated.medicines,
+        interactions=enriched_interactions,
+        duplicateIngredients=duplicate_warnings,
+        evidenceCoverageSummary=coverage_summary,
+        pairwiseMatrix=pairwise_matrix,
+        explainability=explainability_items,
+    )
+    return enriched.model_dump()
+
+
+def make_consensus_node(
+    monitor: PerformanceMonitor | None = None,
+) -> Callable[[State], dict[str, Any]]:
+    """Create the LangGraph consensus node with Stage 5 additive enrichments."""
+    active_monitor = monitor if monitor is not None else performance_monitor
+
+    def _run_consensus(state: State) -> dict[str, Any]:
+        base_out = consensus_node(state)
+        enriched = _enrich_response_with_stage5_features(
+            base_out["result"], state, active_monitor
+        )
+        return {"result": enriched}
+
+    return _run_consensus
 
 
 def consensus_node(state: State) -> dict[str, Any]:
@@ -729,12 +877,14 @@ def consensus_node(state: State) -> dict[str, Any]:
 def build_graph(
     models: tuple[str, ...] = SELECTED_MODELS,
     llm_factory: Callable[[str], Any] = build_featherless_client,
+    monitor: PerformanceMonitor | None = None,
 ):
     """Build and compile the MediCheck LangGraph pipeline."""
+    active_monitor = monitor if monitor is not None else performance_monitor
     builder = StateGraph(State)
     builder.add_node("normalize", normalize_node)
     builder.add_node("evidence", evidence_node)
-    builder.add_node("consensus", consensus_node)
+    builder.add_node("consensus", make_consensus_node(monitor=active_monitor))
 
     builder.add_edge(START, "normalize")
     builder.add_edge("normalize", "evidence")
@@ -743,7 +893,10 @@ def build_graph(
     # and fan-in to consensus.
     for index, model_id in enumerate(models):
         node_name = f"model_{index}"
-        builder.add_node(node_name, make_model_node(model_id, llm_factory=llm_factory))
+        builder.add_node(
+            node_name,
+            make_model_node(model_id, llm_factory=llm_factory, monitor=active_monitor),
+        )
         builder.add_edge("evidence", node_name)
         builder.add_edge(node_name, "consensus")
 

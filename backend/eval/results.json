@@ -1,0 +1,510 @@
+{
+  "totalCases": 20,
+  "evidenceBackedCases": 14,
+  "unknownCount": 6,
+  "unknownFrequency": 0.3,
+  "disagreementCount": 5,
+  "disagreementFrequencyAll": 0.25,
+  "disagreementFrequencyEvidenceBacked": 0.3571,
+  "totalElapsedSeconds": 200.98,
+  "models": [
+    {
+      "name": "Qwen/Qwen3-4B-Instruct-2507",
+      "accuracy": 0.35,
+      "severeRecall": 0.0,
+      "falseAlarmRate": 0.1667
+    },
+    {
+      "name": "microsoft/Phi-3.5-mini-instruct",
+      "accuracy": 0.45,
+      "severeRecall": 1.0,
+      "falseAlarmRate": 0.1667
+    },
+    {
+      "name": "google/gemma-4-E4B-it",
+      "accuracy": 0.3,
+      "severeRecall": 0.0,
+      "falseAlarmRate": 0.0
+    }
+  ],
+  "consensus": {
+    "accuracy": 0.45,
+    "severeRecall": 1.0,
+    "falseAlarmRate": 0.1667
+  },
+  "consensusEvidenceBackedOnly": {
+    "accuracy": 0.6429,
+    "severeRecall": 1.0,
+    "falseAlarmRate": 1.0
+  },
+  "performanceMetrics": {
+    "models": [
+      {
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "totalCalls": 14,
+        "successCount": 14,
+        "failureCount": 0,
+        "timeoutCount": 0,
+        "rateLimitCount": 0,
+        "invalidJsonCount": 0,
+        "skippedNoEvidenceCount": 6,
+        "successRate": 1.0,
+        "failureRate": 0.0,
+        "invalidJsonRate": 0.0,
+        "timeoutRate": 0.0,
+        "rateLimitRate": 0.0,
+        "avgLatencyMs": 3920.45,
+        "minLatencyMs": 2368.38,
+        "maxLatencyMs": 8698.69
+      },
+      {
+        "model": "microsoft/Phi-3.5-mini-instruct",
+        "totalCalls": 14,
+        "successCount": 14,
+        "failureCount": 0,
+        "timeoutCount": 0,
+        "rateLimitCount": 0,
+        "invalidJsonCount": 0,
+        "skippedNoEvidenceCount": 6,
+        "successRate": 1.0,
+        "failureRate": 0.0,
+        "invalidJsonRate": 0.0,
+        "timeoutRate": 0.0,
+        "rateLimitRate": 0.0,
+        "avgLatencyMs": 5302.2,
+        "minLatencyMs": 2845.45,
+        "maxLatencyMs": 15188.28
+      },
+      {
+        "model": "google/gemma-4-E4B-it",
+        "totalCalls": 14,
+        "successCount": 14,
+        "failureCount": 0,
+        "timeoutCount": 0,
+        "rateLimitCount": 0,
+        "invalidJsonCount": 0,
+        "skippedNoEvidenceCount": 6,
+        "successRate": 1.0,
+        "failureRate": 0.0,
+        "invalidJsonRate": 0.0,
+        "timeoutRate": 0.0,
+        "rateLimitRate": 0.0,
+        "avgLatencyMs": 11427.62,
+        "minLatencyMs": 9940.58,
+        "maxLatencyMs": 13904.77
+      }
+    ],
+    "agreement": {
+      "totalEvaluatedPairs": 14,
+      "unanimousCount": 9,
+      "majorityCount": 5,
+      "disagreementCount": 0,
+      "insufficientCount": 0,
+      "agreementRate": 0.6429,
+      "disagreementRate": 0.3571,
+      "note": "Agreement rate measures inter-model consistency only and is NOT proof of medical correctness."
+    }
+  },
+  "details": [
+    {
+      "medicines": [
+        "warfarin",
+        "aspirin"
+      ],
+      "expected": "severe",
+      "consensus": "severe",
+      "confidence": "medium",
+      "needsReview": true,
+      "evidenceCoverage": "available",
+      "agreementStatus": "majority",
+      "hasDisagreement": true,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "severe",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 10.91
+    },
+    {
+      "medicines": [
+        "warfarin",
+        "ibuprofen"
+      ],
+      "expected": "severe",
+      "consensus": "severe",
+      "confidence": "medium",
+      "needsReview": true,
+      "evidenceCoverage": "available",
+      "agreementStatus": "majority",
+      "hasDisagreement": true,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "severe",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 10.51
+    },
+    {
+      "medicines": [
+        "warfarin",
+        "diclofenac"
+      ],
+      "expected": "severe",
+      "consensus": "severe",
+      "confidence": "medium",
+      "needsReview": true,
+      "evidenceCoverage": "available",
+      "agreementStatus": "majority",
+      "hasDisagreement": true,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "severe",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 17.52
+    },
+    {
+      "medicines": [
+        "clopidogrel",
+        "omeprazole"
+      ],
+      "expected": "moderate",
+      "consensus": "severe",
+      "confidence": "high",
+      "needsReview": true,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "severe",
+        "microsoft/Phi-3.5-mini-instruct": "severe",
+        "google/gemma-4-E4B-it": "severe"
+      },
+      "latency_s": 11.68
+    },
+    {
+      "medicines": [
+        "clopidogrel",
+        "aspirin"
+      ],
+      "expected": "moderate",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 15.2
+    },
+    {
+      "medicines": [
+        "ibuprofen",
+        "aspirin"
+      ],
+      "expected": "moderate",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "available",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 11.6
+    },
+    {
+      "medicines": [
+        "ibuprofen",
+        "furosemide"
+      ],
+      "expected": "moderate",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "available",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 16.56
+    },
+    {
+      "medicines": [
+        "ibuprofen",
+        "telmisartan"
+      ],
+      "expected": "moderate",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 13.32
+    },
+    {
+      "medicines": [
+        "diclofenac",
+        "furosemide"
+      ],
+      "expected": "moderate",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "available",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 11.96
+    },
+    {
+      "medicines": [
+        "diclofenac",
+        "telmisartan"
+      ],
+      "expected": "moderate",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 13.92
+    },
+    {
+      "medicines": [
+        "atorvastatin",
+        "azithromycin"
+      ],
+      "expected": "minor",
+      "consensus": "unknown",
+      "confidence": "low",
+      "needsReview": true,
+      "evidenceCoverage": "unavailable",
+      "agreementStatus": "insufficient",
+      "hasDisagreement": false,
+      "quoteVerified": false,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "unknown",
+        "microsoft/Phi-3.5-mini-instruct": "unknown",
+        "google/gemma-4-E4B-it": "unknown"
+      },
+      "latency_s": 5.07
+    },
+    {
+      "medicines": [
+        "metformin",
+        "furosemide"
+      ],
+      "expected": "minor",
+      "consensus": "moderate",
+      "confidence": "medium",
+      "needsReview": false,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "majority",
+      "hasDisagreement": true,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "minor",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 9.96
+    },
+    {
+      "medicines": [
+        "levothyroxine",
+        "omeprazole"
+      ],
+      "expected": "minor",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 15.11
+    },
+    {
+      "medicines": [
+        "levothyroxine",
+        "pantoprazole"
+      ],
+      "expected": "minor",
+      "consensus": "moderate",
+      "confidence": "high",
+      "needsReview": false,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "unanimous",
+      "hasDisagreement": false,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "moderate",
+        "microsoft/Phi-3.5-mini-instruct": "moderate",
+        "google/gemma-4-E4B-it": "moderate"
+      },
+      "latency_s": 15.3
+    },
+    {
+      "medicines": [
+        "paracetamol",
+        "cetirizine"
+      ],
+      "expected": "none",
+      "consensus": "unknown",
+      "confidence": "low",
+      "needsReview": true,
+      "evidenceCoverage": "unavailable",
+      "agreementStatus": "insufficient",
+      "hasDisagreement": false,
+      "quoteVerified": false,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "unknown",
+        "microsoft/Phi-3.5-mini-instruct": "unknown",
+        "google/gemma-4-E4B-it": "unknown"
+      },
+      "latency_s": 2.98
+    },
+    {
+      "medicines": [
+        "paracetamol",
+        "azithromycin"
+      ],
+      "expected": "none",
+      "consensus": "unknown",
+      "confidence": "low",
+      "needsReview": true,
+      "evidenceCoverage": "unavailable",
+      "agreementStatus": "insufficient",
+      "hasDisagreement": false,
+      "quoteVerified": false,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "unknown",
+        "microsoft/Phi-3.5-mini-instruct": "unknown",
+        "google/gemma-4-E4B-it": "unknown"
+      },
+      "latency_s": 0.02
+    },
+    {
+      "medicines": [
+        "metformin",
+        "atorvastatin"
+      ],
+      "expected": "none",
+      "consensus": "unknown",
+      "confidence": "low",
+      "needsReview": true,
+      "evidenceCoverage": "unavailable",
+      "agreementStatus": "insufficient",
+      "hasDisagreement": false,
+      "quoteVerified": false,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "unknown",
+        "microsoft/Phi-3.5-mini-instruct": "unknown",
+        "google/gemma-4-E4B-it": "unknown"
+      },
+      "latency_s": 0.01
+    },
+    {
+      "medicines": [
+        "amlodipine",
+        "metformin"
+      ],
+      "expected": "none",
+      "consensus": "minor",
+      "confidence": "medium",
+      "needsReview": true,
+      "evidenceCoverage": "partial",
+      "agreementStatus": "majority",
+      "hasDisagreement": true,
+      "quoteVerified": true,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "minor",
+        "microsoft/Phi-3.5-mini-instruct": "minor",
+        "google/gemma-4-E4B-it": "unknown"
+      },
+      "latency_s": 11.02
+    },
+    {
+      "medicines": [
+        "cetirizine",
+        "montelukast"
+      ],
+      "expected": "none",
+      "consensus": "unknown",
+      "confidence": "low",
+      "needsReview": true,
+      "evidenceCoverage": "unavailable",
+      "agreementStatus": "insufficient",
+      "hasDisagreement": false,
+      "quoteVerified": false,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "unknown",
+        "microsoft/Phi-3.5-mini-instruct": "unknown",
+        "google/gemma-4-E4B-it": "unknown"
+      },
+      "latency_s": 4.18
+    },
+    {
+      "medicines": [
+        "pantoprazole",
+        "amoxicillin"
+      ],
+      "expected": "none",
+      "consensus": "unknown",
+      "confidence": "low",
+      "needsReview": true,
+      "evidenceCoverage": "unavailable",
+      "agreementStatus": "insufficient",
+      "hasDisagreement": false,
+      "quoteVerified": false,
+      "votes": {
+        "Qwen/Qwen3-4B-Instruct-2507": "unknown",
+        "microsoft/Phi-3.5-mini-instruct": "unknown",
+        "google/gemma-4-E4B-it": "unknown"
+      },
+      "latency_s": 4.16
+    }
+  ]
+}

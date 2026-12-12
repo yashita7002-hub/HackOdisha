@@ -28,7 +28,7 @@ export function Header({ activePath = "/" }: HeaderProps) {
               href="/accuracy"
               className="inline-flex min-h-[44px] items-center px-2 text-[14px] font-medium text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
             >
-              Accuracy
+              Accuracy &amp; Metrics
             </Link>
           )}
         </nav>

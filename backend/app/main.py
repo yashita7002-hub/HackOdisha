@@ -20,8 +20,9 @@ from app.graph import (
     SELECTED_MODELS,
     get_integration_status,
     graph,
+    performance_monitor,
 )
-from app.schemas import CheckRequest, CheckResponse
+from app.schemas import CheckRequest, CheckResponse, PerformanceMetricsResponse
 
 # Ensure backend/.env is loaded without exposing credentials.
 load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
@@ -80,3 +81,12 @@ def check_interactions(payload: CheckRequest) -> CheckResponse:
     }
     final_state = graph.invoke(initial_state)
     return CheckResponse.model_validate(final_state["result"])
+
+
+@app.get("/api/metrics", response_model=PerformanceMetricsResponse)
+def get_performance_metrics() -> PerformanceMetricsResponse:
+    """
+    Feature 5: Return aggregate, privacy-safe model latency, reliability, and
+    inter-model agreement metrics. Contains no medicine names or credentials.
+    """
+    return performance_monitor.snapshot()
