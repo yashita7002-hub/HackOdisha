@@ -33,6 +33,7 @@ def _load_brands() -> dict[str, str | list[str]]:
     return {str(k).strip().lower(): v for k, v in raw.items()}
 
 
+@lru_cache(maxsize=256)
 def _query_rxnorm(term: str) -> str | None:
     """Query RxNorm approximateTerm API and return the resolved lowercase name, or None."""
     cleaned = term.strip()

@@ -1,0 +1,22 @@
+[
+  {"medicines": ["warfarin", "aspirin"], "expected": "severe"},
+  {"medicines": ["warfarin", "ibuprofen"], "expected": "severe"},
+  {"medicines": ["warfarin", "diclofenac"], "expected": "severe"},
+  {"medicines": ["clopidogrel", "omeprazole"], "expected": "moderate"},
+  {"medicines": ["clopidogrel", "aspirin"], "expected": "moderate"},
+  {"medicines": ["ibuprofen", "aspirin"], "expected": "moderate"},
+  {"medicines": ["ibuprofen", "furosemide"], "expected": "moderate"},
+  {"medicines": ["ibuprofen", "telmisartan"], "expected": "moderate"},
+  {"medicines": ["diclofenac", "furosemide"], "expected": "moderate"},
+  {"medicines": ["diclofenac", "telmisartan"], "expected": "moderate"},
+  {"medicines": ["atorvastatin", "azithromycin"], "expected": "minor"},
+  {"medicines": ["metformin", "furosemide"], "expected": "minor"},
+  {"medicines": ["levothyroxine", "omeprazole"], "expected": "minor"},
+  {"medicines": ["levothyroxine", "pantoprazole"], "expected": "minor"},
+  {"medicines": ["paracetamol", "cetirizine"], "expected": "none"},
+  {"medicines": ["paracetamol", "azithromycin"], "expected": "none"},
+  {"medicines": ["metformin", "atorvastatin"], "expected": "none"},
+  {"medicines": ["amlodipine", "metformin"], "expected": "none"},
+  {"medicines": ["cetirizine", "montelukast"], "expected": "none"},
+  {"medicines": ["pantoprazole", "amoxicillin"], "expected": "none"}
+]
