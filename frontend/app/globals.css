@@ -2,20 +2,20 @@
 
 :root {
   /* Neutrals */
-  --bg: #faf9f6;
+  --bg: #f5f7f4;
   --surface: #ffffff;
-  --surface-sunk: #f4f2ec;
-  --ink: #14171c;
-  --ink-soft: #3a404a;
-  --muted: #5f6672;
-  --hairline: #e7e4dd;
-  --hairline-strong: #d3cfc5;
+  --surface-sunk: #eef3ef;
+  --ink: #17231f;
+  --ink-soft: #43544d;
+  --muted: #687970;
+  --hairline: #e0e9e2;
+  --hairline-strong: #c9d8cd;
 
-  /* Brand accent (only non-severity color) */
-  --accent: #1e3a5f;
-  --accent-hover: #16304f;
-  --accent-tint: #eef3f9;
-  --accent-border: #c9d6e8;
+  /* Brand accent */
+  --accent: #176b5b;
+  --accent-hover: #105647;
+  --accent-tint: #eaf4ef;
+  --accent-border: #bddbcc;
   --on-accent: #ffffff;
 
   /* Severity (semantic) */
@@ -79,6 +79,9 @@
 html,
 body {
   background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgb(221 238 228 / 48%), transparent 34rem),
+    radial-gradient(ellipse at 92% 8%, rgb(234 239 223 / 42%), transparent 30rem);
   color: var(--ink);
   font-family: var(--font-sans);
   overflow-x: clip;
@@ -158,6 +161,7 @@ body {
   div,
   li {
     background-color: var(--print-bg) !important;
+    background-image: none !important;
     color: var(--print-ink) !important;
   }
 

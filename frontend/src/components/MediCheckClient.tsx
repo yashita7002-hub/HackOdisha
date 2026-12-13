@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { checkInteractions } from "../api";
 import { mockResponse } from "../mock";
 import { sortInteractionsBySeverity } from "../severity";
@@ -253,21 +253,71 @@ export function MediCheckClient() {
     <div className="flex min-h-screen flex-col bg-bg">
       <Header activePath="/" />
 
-      <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-10 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <section ref={inputSectionRef} aria-labelledby="hero-heading">
-          <h1
-            id="hero-heading"
-            className="font-serif text-[32px] leading-[1.12] tracking-[-0.02em] text-ink sm:text-[40px]"
-          >
-            Check your medicines, with a second and third opinion.
-          </h1>
-          <p className="mt-3 text-[15px] leading-[1.6] text-ink-soft sm:text-[16px]">
-            Enter Indian brand names or generics to review drug-label evidence
-            across three independent AI models.
-          </p>
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-14">
+            <div className="max-w-[660px]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-accent-border bg-accent-tint px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                A clearer view of medicine safety
+              </span>
+              <h1
+                id="hero-heading"
+                className="mt-5 max-w-[650px] font-serif text-[42px] leading-[1.04] tracking-[-0.035em] text-ink sm:text-[54px] lg:text-[60px]"
+              >
+                Check your medicines, with a{" "}
+                <span className="text-accent">second and third opinion.</span>
+              </h1>
+              <p className="mt-5 max-w-[570px] text-[16px] leading-[1.75] text-ink-soft sm:text-[17px]">
+                Enter Indian brand names or generics to review drug-label
+                evidence across three independent AI models.
+              </p>
+            </div>
+
+            <aside
+              aria-label="How MediCheck reviews interactions"
+              className="relative hidden min-h-[224px] overflow-hidden rounded-[26px] bg-gradient-to-br from-[#174d43] via-[#176b5b] to-[#25816a] p-6 text-white shadow-xl shadow-[#174d43]/15 lg:block"
+            >
+              <div
+                aria-hidden="true"
+                className="absolute -right-10 -top-14 h-44 w-44 rounded-full border border-white/10"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -right-2 -top-6 h-28 w-28 rounded-full border border-white/10"
+              />
+              <div className="relative flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                  More than one perspective
+                </span>
+                <ShieldCheck className="h-5 w-5 text-[#b8e4ce]" aria-hidden="true" />
+              </div>
+              <div className="relative mt-8 flex items-center">
+                <span className="z-10 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/15 font-serif text-xl">
+                  A
+                </span>
+                <span className="-ml-2 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-[#8cc6a8] font-serif text-xl text-[#163f36]">
+                  B
+                </span>
+                <span className="-ml-2 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-[#d7e9be] font-serif text-xl text-[#163f36]">
+                  C
+                </span>
+                <span className="ml-3 h-px flex-1 bg-white/30" />
+                <span className="ml-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-accent">
+                  <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="relative mt-5 font-serif text-[24px] leading-tight">
+                Three independent reviews.
+              </p>
+              <p className="relative mt-1 text-[13px] leading-relaxed text-white/75">
+                Evidence and disagreements, made easier to see.
+              </p>
+            </aside>
+          </div>
 
           <form
-            className="mt-8 space-y-4"
+            className="mt-8 space-y-4 rounded-[22px] border border-hairline bg-surface p-4 shadow-[0_16px_50px_-34px_rgba(27,65,51,0.28)] sm:mt-10 sm:p-7"
             onSubmit={(e) => {
               e.preventDefault();
               void runCheck(medicines);
@@ -291,7 +341,7 @@ export function MediCheckClient() {
               <button
                 type="submit"
                 disabled={!canCheck}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-accent px-5 py-2.5 text-[15px] font-medium text-on-accent transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-accent px-5 py-2.5 text-[15px] font-semibold text-on-accent shadow-sm shadow-accent/20 transition-all duration-150 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
               >
                 {isLoading ? (
                   <>
@@ -310,7 +360,7 @@ export function MediCheckClient() {
                 <button
                   type="button"
                   onClick={handleStartOver}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-hairline-strong bg-transparent px-4 py-2.5 text-[15px] font-medium text-ink transition-colors duration-150 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-[12px] border border-hairline-strong bg-transparent px-4 py-2.5 text-[15px] font-medium text-ink transition-colors duration-150 hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
                 >
                   Start over
                 </button>

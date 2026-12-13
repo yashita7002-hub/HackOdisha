@@ -7,7 +7,7 @@ export default function AccuracyPage() {
     <div className="flex min-h-screen flex-col bg-bg">
       <Header activePath="/accuracy" />
 
-      <main className="mx-auto w-full max-w-[720px] flex-1 px-4 py-10 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-[1040px] flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <AccuracyView />
       </main>
 

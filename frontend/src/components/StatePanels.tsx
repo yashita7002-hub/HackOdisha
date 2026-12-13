@@ -21,20 +21,27 @@ export function EmptyStatePanel({
   onSelectPreset: (medicines: string[]) => void;
 }) {
   return (
-    <div className="rounded-[14px] border border-hairline bg-surface p-6 text-center sm:p-8">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-surface-sunk text-muted">
-        <FileSearch className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+    <div className="rounded-[20px] border border-hairline bg-white/75 p-5 shadow-sm sm:p-6">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-accent-tint text-accent">
+          <FileSearch className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+        </div>
+        <div>
+          <h2 className="text-[16px] font-semibold text-ink">
+            Not sure where to start?
+          </h2>
+          <p className="mt-1 text-[14px] leading-relaxed text-ink-soft">
+            Add at least two medicines, or try a sample combination.
+          </p>
+        </div>
       </div>
-      <p className="mt-3 text-[15px] leading-[1.6] text-ink-soft">
-        Add at least two medicines to check how they interact.
-      </p>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         {PRESETS.map((preset) => (
           <button
             key={preset.label}
             type="button"
             onClick={() => onSelectPreset(preset.medicines)}
-            className="inline-flex min-h-[44px] items-center rounded-full border border-hairline bg-surface px-3.5 py-2 text-[13px] font-medium text-ink transition-colors duration-150 hover:border-hairline-strong hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+            className="inline-flex min-h-[42px] items-center rounded-full border border-hairline bg-surface px-3.5 py-2 text-[13px] font-medium text-ink-soft transition-all duration-150 hover:-translate-y-0.5 hover:border-accent-border hover:bg-accent-tint hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
           >
             {preset.label}
           </button>
