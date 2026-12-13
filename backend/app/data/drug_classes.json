@@ -1,0 +1,177 @@
+{
+  "paracetamol": {
+    "synonyms": ["paracetamol", "acetaminophen", "tylenol", "dolo", "crocin", "calpol"],
+    "classes": ["para-aminophenol derivative"]
+  },
+  "acetaminophen": {
+    "canonical": "paracetamol",
+    "synonyms": ["acetaminophen", "paracetamol", "tylenol", "dolo", "crocin", "calpol"],
+    "classes": ["para-aminophenol derivative"]
+  },
+  "azithromycin": {
+    "synonyms": ["azithromycin", "azithromycin dihydrate", "zithromax", "azithral"],
+    "classes": ["macrolide", "macrolides", "macrolide antibiotic", "macrolide antibiotics", "macrolide antimicrobial"]
+  },
+  "cetirizine": {
+    "synonyms": ["cetirizine", "cetirizine hydrochloride", "zyrtec", "cetzine", "okacet"],
+    "classes": ["antihistamine", "antihistamines", "H1 receptor antagonist", "H1 receptor antagonists", "H1 antagonist", "H1-antihistamine", "second-generation antihistamine"]
+  },
+  "levothyroxine": {
+    "synonyms": ["levothyroxine", "levothyroxine sodium", "l-thyroxine", "thyroxine", "synthroid", "levoxyl", "thyronorm", "eltroxin"],
+    "classes": ["thyroid hormone", "thyroid hormones", "thyroid product", "thyroid products", "thyroid preparation", "thyroid preparations"]
+  },
+  "metronidazole": {
+    "synonyms": ["metronidazole", "flagyl", "metrogyl"],
+    "classes": ["nitroimidazole", "nitroimidazoles", "nitroimidazole antimicrobial", "nitroimidazole derivative"]
+  },
+  "pantoprazole": {
+    "synonyms": ["pantoprazole", "pantoprazole sodium", "protonix", "pan", "pantocid"],
+    "classes": ["proton pump inhibitor", "proton pump inhibitors", "PPI", "PPIs"]
+  },
+  "omeprazole": {
+    "synonyms": ["omeprazole", "prilosec", "omez"],
+    "classes": ["proton pump inhibitor", "proton pump inhibitors", "PPI", "PPIs"]
+  },
+  "rabeprazole": {
+    "synonyms": ["rabeprazole", "rabeprazole sodium", "aciphex", "razo"],
+    "classes": ["proton pump inhibitor", "proton pump inhibitors", "PPI", "PPIs"]
+  },
+  "esomeprazole": {
+    "synonyms": ["esomeprazole", "nexium", "nexpro"],
+    "classes": ["proton pump inhibitor", "proton pump inhibitors", "PPI", "PPIs"]
+  },
+  "ibuprofen": {
+    "synonyms": ["ibuprofen", "advil", "motrin", "brufen"],
+    "classes": ["NSAID", "NSAIDs", "nonsteroidal anti-inflammatory", "non-steroidal anti-inflammatory", "nonsteroidal anti-inflammatory drug", "nonsteroidal anti-inflammatory drugs"]
+  },
+  "diclofenac": {
+    "synonyms": ["diclofenac", "diclofenac sodium", "voltaren", "voveran"],
+    "classes": ["NSAID", "NSAIDs", "nonsteroidal anti-inflammatory", "non-steroidal anti-inflammatory", "nonsteroidal anti-inflammatory drug", "nonsteroidal anti-inflammatory drugs"]
+  },
+  "aceclofenac": {
+    "synonyms": ["aceclofenac", "zerodol"],
+    "classes": ["NSAID", "NSAIDs", "nonsteroidal anti-inflammatory", "non-steroidal anti-inflammatory", "nonsteroidal anti-inflammatory drug", "nonsteroidal anti-inflammatory drugs"]
+  },
+  "aspirin": {
+    "synonyms": ["aspirin", "acetylsalicylic acid", "ecosprin", "disprin"],
+    "classes": ["NSAID", "NSAIDs", "salicylate", "salicylates", "antiplatelet", "antiplatelet agent", "antiplatelet agents", "nonsteroidal anti-inflammatory"]
+  },
+  "warfarin": {
+    "synonyms": ["warfarin", "warfarin sodium", "coumadin", "warf"],
+    "classes": ["anticoagulant", "anticoagulants", "oral anticoagulant", "oral anticoagulants", "vitamin K antagonist", "coumarin"]
+  },
+  "clopidogrel": {
+    "synonyms": ["clopidogrel", "clopidogrel bisulfate", "plavix", "clopitab", "clopilet", "deplatt"],
+    "classes": ["antiplatelet", "antiplatelets", "antiplatelet agent", "P2Y12 inhibitor", "P2Y12"]
+  },
+  "atorvastatin": {
+    "synonyms": ["atorvastatin", "atorvastatin calcium", "lipitor", "atorva"],
+    "classes": ["statin", "statins", "HMG-CoA reductase inhibitor", "HMG-CoA reductase inhibitors"]
+  },
+  "rosuvastatin": {
+    "synonyms": ["rosuvastatin", "rosuvastatin calcium", "crestor", "rosuvas"],
+    "classes": ["statin", "statins", "HMG-CoA reductase inhibitor", "HMG-CoA reductase inhibitors"]
+  },
+  "furosemide": {
+    "synonyms": ["furosemide", "frusemide", "lasix"],
+    "classes": ["diuretic", "diuretics", "loop diuretic", "loop diuretics"]
+  },
+  "frusemide": {
+    "canonical": "furosemide",
+    "synonyms": ["furosemide", "frusemide", "lasix"],
+    "classes": ["diuretic", "diuretics", "loop diuretic", "loop diuretics"]
+  },
+  "telmisartan": {
+    "synonyms": ["telmisartan", "micardis", "telma"],
+    "classes": ["ARB", "ARBs", "angiotensin receptor blocker", "angiotensin II receptor antagonist", "angiotensin II receptor blocker"]
+  },
+  "losartan": {
+    "synonyms": ["losartan", "losartan potassium", "cozaar", "losar"],
+    "classes": ["ARB", "ARBs", "angiotensin receptor blocker", "angiotensin II receptor antagonist", "angiotensin II receptor blocker"]
+  },
+  "amlodipine": {
+    "synonyms": ["amlodipine", "amlodipine besylate", "norvasc", "amlong", "amlokind", "stamlo"],
+    "classes": ["calcium channel blocker", "calcium channel blockers", "dihydropyridine calcium channel blocker"]
+  },
+  "metformin": {
+    "synonyms": ["metformin", "metformin hydrochloride", "glucophage", "glycomet"],
+    "classes": ["biguanide", "biguanides", "antidiabetic", "antidiabetic agent", "oral hypoglycemic"]
+  },
+  "glimepiride": {
+    "synonyms": ["glimepiride", "amaryl", "glimestar"],
+    "classes": ["sulfonylurea", "sulfonylureas", "antidiabetic", "antidiabetic agent", "oral hypoglycemic"]
+  },
+  "sitagliptin": {
+    "synonyms": ["sitagliptin", "januvia"],
+    "classes": ["DPP-4 inhibitor", "dipeptidyl peptidase-4 inhibitor", "antidiabetic"]
+  },
+  "amoxicillin": {
+    "synonyms": ["amoxicillin", "amoxil", "mox"],
+    "classes": ["penicillin", "penicillins", "aminopenicillin", "beta-lactam", "beta-lactam antibiotic"]
+  },
+  "clavulanate": {
+    "synonyms": ["clavulanate", "clavulanic acid"],
+    "classes": ["beta-lactamase inhibitor"]
+  },
+  "cefixime": {
+    "synonyms": ["cefixime", "suprax", "taxim-o"],
+    "classes": ["cephalosporin", "cephalosporins", "third-generation cephalosporin", "beta-lactam"]
+  },
+  "ciprofloxacin": {
+    "synonyms": ["ciprofloxacin", "cipro", "cifran", "ciplox"],
+    "classes": ["fluoroquinolone", "fluoroquinolones", "quinolone", "quinolones"]
+  },
+  "bisoprolol": {
+    "synonyms": ["bisoprolol", "zebeta", "concor"],
+    "classes": ["beta-blocker", "beta-blockers", "beta-adrenergic blocker", "beta-adrenergic antagonist"]
+  },
+  "metoprolol": {
+    "synonyms": ["metoprolol", "lopressor", "toprol", "metolar"],
+    "classes": ["beta-blocker", "beta-blockers", "beta-adrenergic blocker", "beta-adrenergic antagonist"]
+  },
+  "salbutamol": {
+    "synonyms": ["salbutamol", "albuterol", "asthalin", "ventolin"],
+    "classes": ["beta-2 agonist", "beta2-adrenergic agonist", "sympathomimetic", "bronchodilator"]
+  },
+  "levosalbutamol": {
+    "synonyms": ["levosalbutamol", "levalbuterol", "levolin", "xopenex"],
+    "classes": ["beta-2 agonist", "beta2-adrenergic agonist", "sympathomimetic", "bronchodilator"]
+  },
+  "montelukast": {
+    "synonyms": ["montelukast", "singulair", "montair"],
+    "classes": ["leukotriene receptor antagonist", "leukotriene modifier"]
+  },
+  "fexofenadine": {
+    "synonyms": ["fexofenadine", "allegra"],
+    "classes": ["antihistamine", "antihistamines", "H1 receptor antagonist", "H1 antagonist", "second-generation antihistamine"]
+  },
+  "levocetirizine": {
+    "synonyms": ["levocetirizine", "xyzal"],
+    "classes": ["antihistamine", "antihistamines", "H1 receptor antagonist", "H1 antagonist", "second-generation antihistamine"]
+  },
+  "chlorpheniramine": {
+    "synonyms": ["chlorpheniramine", "chlorpheniramine maleate"],
+    "classes": ["antihistamine", "antihistamines", "H1 receptor antagonist", "first-generation antihistamine"]
+  },
+  "phenylephrine": {
+    "synonyms": ["phenylephrine", "phenylephrine hydrochloride"],
+    "classes": ["sympathomimetic", "sympathomimetics", "alpha-adrenergic agonist", "decongestant"]
+  },
+  "ranitidine": {
+    "synonyms": ["ranitidine", "zantac", "rantac"],
+    "classes": ["H2 receptor antagonist", "H2 blocker", "H2-receptor antagonist", "histamine H2-receptor antagonist"]
+  },
+  "domperidone": {
+    "synonyms": ["domperidone", "motilium"],
+    "classes": ["dopamine antagonist", "prokinetic"]
+  },
+  "adrenaline": {
+    "canonical": "epinephrine",
+    "synonyms": ["epinephrine", "adrenaline"],
+    "classes": ["sympathomimetic", "sympathomimetics", "catecholamine"]
+  },
+  "epinephrine": {
+    "synonyms": ["epinephrine", "adrenaline"],
+    "classes": ["sympathomimetic", "sympathomimetics", "catecholamine"]
+  }
+}

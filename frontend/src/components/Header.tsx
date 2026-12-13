@@ -31,7 +31,7 @@ export function Header({ activePath = "/" }: HeaderProps) {
             href={activePath === "/accuracy" ? "/" : "/accuracy"}
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-hairline bg-surface/80 px-4 text-[13px] font-semibold text-ink-soft transition-colors duration-150 hover:border-accent-border hover:bg-accent-tint hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
           >
-            {activePath === "/accuracy" ? "Checker" : "How we compare"}
+            {activePath === "/accuracy" ? "Checker" : "Accuracy & Metrics"}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </nav>

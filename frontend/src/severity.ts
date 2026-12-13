@@ -1,4 +1,4 @@
-import type { Interaction, Severity } from "./types";
+import type { Interaction, InteractionStatus, Severity } from "./types";
 
 export const SEVERITY_RANK: Record<Severity, number> = {
   severe: 3,
@@ -6,6 +6,13 @@ export const SEVERITY_RANK: Record<Severity, number> = {
   minor: 1,
   none: 0,
   unknown: -1,
+};
+
+export const STATUS_RANK: Record<InteractionStatus, number> = {
+  DOCUMENTED: 3,
+  INSUFFICIENT_OR_CONFLICTING: 2,
+  NOT_CHECKED: 1,
+  NO_DOCUMENTED_INTERACTION: 0,
 };
 
 export interface SeverityStyle {
@@ -35,7 +42,7 @@ export const SEVERITY_PALETTE: Record<Severity, SeverityStyle> = {
     border: "var(--safe-border)",
   },
   none: {
-    label: "NONE",
+    label: "NO DOCUMENTED INTERACTION",
     text: "var(--safe-text)",
     tint: "var(--safe-tint)",
     border: "var(--safe-border)",
@@ -48,12 +55,49 @@ export const SEVERITY_PALETTE: Record<Severity, SeverityStyle> = {
   },
 };
 
+export function getInteractionStatus(interaction: Interaction): InteractionStatus {
+  if (interaction.status) return interaction.status;
+  if (interaction.severity === "none") return "NO_DOCUMENTED_INTERACTION";
+  if (interaction.severity === "unknown") return "INSUFFICIENT_OR_CONFLICTING";
+  return "DOCUMENTED";
+}
+
+export function getBadgeStyle(
+  severity: Severity,
+  status?: InteractionStatus
+): SeverityStyle {
+  if (status === "NOT_CHECKED") {
+    return {
+      label: "NOT CHECKED",
+      text: "var(--moderate-text)",
+      tint: "var(--moderate-tint)",
+      border: "var(--moderate-border)",
+    };
+  }
+  if (status === "NO_DOCUMENTED_INTERACTION") {
+    return {
+      label: "NO DOCUMENTED INTERACTION",
+      text: "var(--safe-text)",
+      tint: "var(--safe-tint)",
+      border: "var(--safe-border)",
+    };
+  }
+  if (status === "INSUFFICIENT_OR_CONFLICTING") {
+    return SEVERITY_PALETTE.unknown;
+  }
+  return SEVERITY_PALETTE[severity];
+}
+
 export function sortInteractionsBySeverity(
   interactions: Interaction[]
 ): Interaction[] {
-  return [...interactions].sort(
-    (a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity]
-  );
+  return [...interactions].sort((a, b) => {
+    const sevDiff = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity];
+    if (sevDiff !== 0) return sevDiff;
+    return (
+      STATUS_RANK[getInteractionStatus(b)] - STATUS_RANK[getInteractionStatus(a)]
+    );
+  });
 }
 
 export function formatMedicineName(name: string): string {
