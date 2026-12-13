@@ -199,8 +199,8 @@ export function MedicineInput({
       <div className="relative">
         <div
           className={clsx(
-            "min-h-[52px] rounded-[10px] border bg-surface p-2 transition-colors duration-150",
-            "border-hairline hover:border-hairline-strong focus-within:outline-2 focus-within:outline-accent focus-within:outline-offset-2",
+            "min-h-[58px] rounded-[14px] border bg-white p-2.5 shadow-sm transition-colors duration-150",
+            "border-hairline hover:border-hairline-strong focus-within:border-accent focus-within:outline-2 focus-within:outline-accent focus-within:outline-offset-2",
             isInputDisabled && "bg-surface-sunk"
           )}
           onClick={() => {
@@ -213,7 +213,7 @@ export function MedicineInput({
             {medicines.map((medicine, index) => (
               <span
                 key={`${medicine.toLowerCase()}-${index}`}
-                className="chip-enter inline-flex min-h-[34px] items-center gap-1 rounded-full border border-hairline bg-surface pl-3 pr-1.5 py-1 text-[14px] font-medium text-ink transition-colors duration-150 hover:border-hairline-strong"
+                className="chip-enter inline-flex min-h-[36px] items-center gap-1 rounded-full border border-accent-border bg-accent-tint pl-3 pr-1.5 py-1 text-[14px] font-medium text-accent transition-colors duration-150 hover:border-hairline-strong"
               >
                 <span>{medicine}</span>
                 <button
